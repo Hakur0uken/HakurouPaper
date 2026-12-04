@@ -933,17 +933,22 @@ mod tests {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let independent = open_requests::independent_window();
     let builder = tauri::Builder::default()
         .manage(open_requests::OpenRequests::from_process());
     #[cfg(desktop)]
-    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
-        open_requests::enqueue(app, args.into_iter().skip(1), Path::new(&cwd));
-        if let Some(window) = app.get_webview_window("main") {
-            let _ = window.show();
-            let _ = window.unminimize();
-            let _ = window.set_focus();
-        }
-    }));
+    let builder = if independent {
+        builder
+    } else {
+        builder.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            open_requests::enqueue(app, args.into_iter().skip(1), Path::new(&cwd));
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.show();
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
+        }))
+    };
     #[cfg(desktop)]
     let builder = builder
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -951,14 +956,17 @@ pub fn run() {
     builder
         .manage(MarkdownWatchState::default())
         .manage(agent::AgentState::default())
-        .setup(|app| {
-            if let Err(error) = agent::start(app.handle()) { eprintln!("Local agent bridge unavailable: {error}"); }
+        .setup(move |app| {
+            if !independent {
+                if let Err(error) = agent::start(app.handle()) { eprintln!("Local agent bridge unavailable: {error}"); }
+            }
             Ok(())
         })
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             open_requests::take_open_markdown_requests,
+            open_requests::open_document_window,
             agent::take_agent_requests,
             agent::answer_agent_request,
             read_markdown,

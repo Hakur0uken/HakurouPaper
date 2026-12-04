@@ -1,6 +1,33 @@
 use std::{ffi::OsString, path::Path, sync::Mutex};
 use tauri::{Emitter, Manager, State};
 
+const NEW_WINDOW: &str = "--new-window";
+
+pub(crate) fn independent_window() -> bool {
+    std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new(NEW_WINDOW))
+}
+
+fn validate_window_path(path: &Path) -> Result<(), String> {
+    if !path.is_absolute() || !crate::is_markdown_path(path) || !path.is_file() {
+        return Err("无法在独立窗口中打开文稿，请检查文件是否存在。".into());
+    }
+    Ok(())
+}
+
+// Each workspace owns its pending opens, file watchers and close confirmation.
+// Only the primary instance accepts shell launches and local agent requests.
+#[tauri::command]
+pub(crate) fn open_document_window(path: String) -> Result<(), String> {
+    validate_window_path(Path::new(&path))?;
+    let exe = std::env::current_exe().map_err(|error| error.to_string())?;
+    crate::hidden_process_command(exe.as_os_str())
+        .arg(NEW_WINDOW)
+        .arg(path)
+        .spawn()
+        .map_err(|error| format!("无法启动独立窗口：{error}"))?;
+    Ok(())
+}
+
 // Keep paths until the renderer subscribes: a startup event alone can be lost
 // while the WebView and editor are still loading.
 #[derive(Default)]
@@ -55,6 +82,23 @@ pub(crate) fn take_open_markdown_requests(state: State<'_, OpenRequests>) -> Vec
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn independent_window_requires_an_existing_absolute_document() {
+        let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        std::fs::create_dir(&root).unwrap();
+        let file = root.join("论文 draft.MD");
+        assert!(validate_window_path(&file).is_err());
+        assert!(validate_window_path(Path::new("relative.md")).is_err());
+        std::fs::write(&file, "draft").unwrap();
+        assert!(validate_window_path(&file).is_ok());
+        assert_eq!(markdown_paths([NEW_WINDOW, file.to_str().unwrap()], &root), vec![file.to_str().unwrap()]);
+        let other = root.join("draft.txt");
+        std::fs::rename(file, &other).unwrap();
+        assert!(validate_window_path(&other).is_err());
+        std::fs::remove_file(other).unwrap();
+        std::fs::remove_dir(root).unwrap();
+    }
 
     #[test]
     fn shell_paths_preserve_spaces_unicode_and_resolve_against_sender_directory() {

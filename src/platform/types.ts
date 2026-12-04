@@ -309,6 +309,8 @@ export type ImportedClipboardAsset = {
 };
 
 export interface FileService {
+  revealInDirectory(path: string): Promise<void>;
+  copyPath(path: string): Promise<void>;
   /** Resolves after subscribing and processing the initial batch of open requests. */
   onOpenMarkdownRequested(listener: (path: string) => Promise<void>): Promise<() => void>;
   readMarkdown(path: string): Promise<string>;
@@ -342,6 +344,7 @@ export interface AssetService {
 }
 
 export interface WindowService {
+  openDocument(path: string): Promise<void>;
   minimize(): Promise<void>;
   toggleMaximize(): Promise<void>;
   requestClose(): Promise<void>;

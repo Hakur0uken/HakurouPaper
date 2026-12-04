@@ -312,7 +312,9 @@ export function VersionControlWorkspace(props: FeatureWorkspaceProps) {
         {historyState.kind === "ready" && (historyState.versions.length === 0
           ? <p className="version-no-changes">{text.versionHistoryEmpty}</p>
           : <div className="version-history-list">
-            {historyState.versions.map((version) => <button type="button" className="version-history-item" key={version.id} onClick={() => onOpenVersionHistoryComparison(version)} title={version.shortId}>
+            {historyState.versions.map((version) => <button type="button" className="version-history-item" key={version.id}
+              aria-current={props.selectedVersionId === version.id ? "true" : undefined}
+              onClick={() => onOpenVersionHistoryComparison(version)} title={version.shortId}>
               <strong>{version.message}</strong>
               <small>{version.authorName ? `${version.authorName} · ${versionTime(version.timestamp)}` : versionTime(version.timestamp)}</small>
             </button>)}

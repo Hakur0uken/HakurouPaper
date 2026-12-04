@@ -16,6 +16,8 @@ There is no need to learn Markdown or Git first. Write yourself, ask AI to draft
 
 ![HakurouPaper workspace: visual manuscript editing](.github/images/workspace.png)
 
+**Development build (unreleased)** Start typing or paste into a new document to dismiss the welcome hint. The full example is available under Help → Open Welcome Example. Right-click a tab to save, show the file in its folder, copy its path, create a share package, open it in a new window, or close it. The original tab stays open. Windows pick up changes when you save.
+
 ## People and AI, in the same writing space
 
 AI excels at structured plain text, and developers have long used Git to review changes, record versions, and roll back safely.

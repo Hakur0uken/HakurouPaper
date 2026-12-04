@@ -1,8 +1,15 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import type { DocxExport, DocxExportProgress, FileService, MathTypeStatus, PandocStatus, SharePackage, StoredDocumentFormat, WordTemplatePocExport, WordTemplatePocInspectionResponse } from "../types";
 
 export const tauriFiles: FileService = {
+  revealInDirectory(path) {
+    return revealItemInDir(path);
+  },
+  copyPath(path) {
+    return navigator.clipboard.writeText(path);
+  },
   async onOpenMarkdownRequested(listener) {
     let disposed = false;
     let queue = Promise.resolve();

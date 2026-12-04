@@ -12,11 +12,15 @@ const compiled = ts.transpileModule(source, {
 function harness(initialPaths = []) {
   let pending = [...initialPaths];
   const callbacks = new Set();
+  const actions = [];
   let subscribed = false;
   const context = {
     exports: {},
     console,
     require(name) {
+      if (name === "@tauri-apps/plugin-opener") return {
+        async revealItemInDir(path) { actions.push(["reveal", path]); },
+      };
       if (name === "@tauri-apps/api/core") return {
         async invoke(command) {
           assert.equal(command, "take_open_markdown_requests");
@@ -37,8 +41,10 @@ function harness(initialPaths = []) {
       throw new Error(`Unexpected import: ${name}`);
     },
   };
+  context.navigator = { clipboard: { async writeText(path) { actions.push(["copy", path]); } } };
   vm.runInNewContext(compiled, context);
   return {
+    actions,
     files: context.exports.tauriFiles,
     launch(...paths) {
       pending.push(...paths);
@@ -49,6 +55,14 @@ function harness(initialPaths = []) {
 }
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+test("tab commands pass the full native path unchanged to Explorer and the clipboard", async () => {
+  const app = harness();
+  const path = String.raw`C:\论文 2026\草稿 #1.md`;
+  await app.files.revealInDirectory(path);
+  await app.files.copyPath(path);
+  assert.deepEqual(app.actions, [["reveal", path], ["copy", path]]);
+});
 
 test("cold start and a second launch during loading open every file in order", async () => {
   const app = harness(["C:/论文/English paper.MD", "C:/论文/second.md"]);

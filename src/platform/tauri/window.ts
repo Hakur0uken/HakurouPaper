@@ -3,6 +3,9 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { WindowService } from "../types";
 
 export const tauriWindow: WindowService = {
+  openDocument(path) {
+    return invoke("open_document_window", { path });
+  },
   minimize() {
     return getCurrentWindow().minimize();
   },

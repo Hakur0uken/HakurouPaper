@@ -92,6 +92,10 @@ button { font: inherit; }
 .workspace-tab-dirty.is-visible, .sidebar-document-dot.is-dirty { background: #75936f; }
 .workspace-tab-close { width: 25px; border: 0; padding: 0; color: #918d84; background: transparent; cursor: pointer; font-size: 17px; line-height: 1; }
 .workspace-tab-close:hover { color: #494640; }
+.workspace-tab[aria-expanded="true"] { color: #31503b; background: #e5e8df; }
+.tab-action-menu { position: fixed; width: max-content; min-width: 190px; max-height: calc(100vh - 8px); overflow-y: auto; }
+.tab-action-menu button:focus-visible { outline: 1px solid #75936f; outline-offset: -1px; }
+.tab-action-menu button:disabled { color: #98958e; background: transparent; cursor: default; }
 
 .workspace-layout { min-height: 0; display: grid; grid-template-columns: 52px minmax(0, 1fr); }
 .workspace-layout.has-sidebar { grid-template-columns: 52px 214px minmax(0, 1fr); }
@@ -247,6 +251,9 @@ button { font: inherit; }
 .version-history-list { display: grid; gap: 3px; margin: 12px -6px -5px; }
 .version-history-item { display: grid; gap: 3px; width: 100%; border: 1px solid transparent; padding: 8px 6px; color: #4e4a43; background: transparent; cursor: pointer; text-align: left; }
 .version-history-item:hover { border-color: #e0ddd5; background: #f3f2ed; }
+.version-history-item[aria-current="true"] { position: relative; border-color: #a3bba3; padding-right: 25px; background: #e3ede2; box-shadow: inset 3px 0 #507854; color: #254c30; }
+.version-history-item[aria-current="true"] small { color: #48634e; }
+.version-history-item[aria-current="true"]::after { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); content: "✓"; color: #356340; font-size: 14px; font-weight: 700; }
 .version-history-item strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; line-height: 1.35; }
 .version-history-item small { color: #8b867d; font-size: 10px; line-height: 1.25; }
 .restore-version-dialog { width: min(430px, calc(100vw - 36px)); }
@@ -434,6 +441,9 @@ button { font: inherit; }
 
 .editor-stage { --hakurou-document-font-family: Georgia, "Noto Serif SC", "Songti SC", serif; --hakurou-document-font-weight: 400; position: relative; min-width: 0; overflow-y: auto; padding: 64px max(44px, 8vw) 84px; }
 .writing-editor-root { position: relative; }
+.document-welcome { position: absolute; inset: 0 0 auto; width: min(100%, 850px); margin-inline: auto; padding-left: 5px; pointer-events: none; user-select: none; color: #747168; font-family: var(--hakurou-document-font-family); }
+.document-welcome strong { font-size: 28px; font-weight: 600; line-height: 1.3; letter-spacing: -.02em; }
+.document-welcome p { margin: 12px 0 0; color: #817e74; font-size: 16px; }
 .markdown-source-editor { display: flex; width: min(100%, 1000px); min-height: 64vh; margin: 0 auto; gap: 18px; }
 .markdown-source-editor[hidden] { display: none; }
 .markdown-source-input, .markdown-source-line-numbers { margin: 0; border: 0; padding: 8px 0; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 14px; line-height: 24px; tab-size: 4; }

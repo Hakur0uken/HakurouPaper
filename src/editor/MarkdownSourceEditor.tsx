@@ -3,6 +3,7 @@ import type { UiText } from "../i18n";
 import { applySourceInput, sourceInputValue } from "./sourceInput";
 
 type Props = {
+  placeholder?: string;
   markdown: string;
   hidden: boolean;
   ready: boolean;
@@ -14,7 +15,7 @@ type Props = {
   onSelectionChange: (text: string | null) => void;
 };
 
-export function MarkdownSourceEditor({ markdown, hidden, ready, showLineNumbers, inputRef, text, onChange, onHistory, onSelectionChange }: Props) {
+export function MarkdownSourceEditor({ placeholder, markdown, hidden, ready, showLineNumbers, inputRef, text, onChange, onHistory, onSelectionChange }: Props) {
   const value = sourceInputValue(markdown);
   const lines = value.split("\n").length;
   return <div className="markdown-source-editor" hidden={hidden}>
@@ -23,6 +24,7 @@ export function MarkdownSourceEditor({ markdown, hidden, ready, showLineNumbers,
       ref={inputRef}
       className="markdown-source-input"
       aria-label={text.markdownSource}
+      placeholder={placeholder}
       value={value}
       readOnly={!ready}
       rows={Math.max(1, lines)}

@@ -22,6 +22,15 @@ export type UiText = {
   noRecentFiles: string;
   save: string;
   sharePackage: string;
+  welcomeTitle: string;
+  welcomeHint: string;
+  welcomeExample: string;
+  revealDocument: string;
+  copyDocumentPath: string;
+  saveForPath: string;
+  saveAndShare: string;
+  openDocumentWindow: string;
+  saveAndOpenWindow: string;
   chooseSharePackageDestination: string;
   sharePackageRequiresSave: string;
   sharePackageCreated: (path: string) => string;
@@ -356,6 +365,15 @@ export const uiText: Record<UiLanguage, UiText> = {
     noRecentFiles: "暂无最近打开的文稿",
     save: "保存文稿",
     sharePackage: "创建分享包…",
+    welcomeTitle: "欢迎使用 HakurouPaper",
+    welcomeHint: "直接输入或粘贴内容，开始写作。",
+    welcomeExample: "打开欢迎示例",
+    revealDocument: "打开文件位置",
+    copyDocumentPath: "复制文件路径",
+    saveForPath: "保存文稿后可用",
+    saveAndShare: "保存并创建分享包…",
+    openDocumentWindow: "在独立窗口打开",
+    saveAndOpenWindow: "保存并在独立窗口打开…",
     chooseSharePackageDestination: "选择分享包保存位置",
     sharePackageRequiresSave: "请先保存文稿，再创建分享包。",
     sharePackageCreated: (path) => `已创建分享包：\n${path}`,
@@ -690,6 +708,15 @@ export const uiText: Record<UiLanguage, UiText> = {
     noRecentFiles: "No recently opened documents",
     save: "Save Document",
     sharePackage: "Create Share Package…",
+    welcomeTitle: "Welcome to HakurouPaper",
+    welcomeHint: "Start typing or paste text to begin.",
+    welcomeExample: "Open Welcome Example",
+    revealDocument: "Show in Folder",
+    copyDocumentPath: "Copy File Path",
+    saveForPath: "Save the document first",
+    saveAndShare: "Save and Create Share Package…",
+    openDocumentWindow: "Open in New Window",
+    saveAndOpenWindow: "Save and Open in New Window…",
     chooseSharePackageDestination: "Choose where to save the share package",
     sharePackageRequiresSave: "Save the document before creating a share package.",
     sharePackageCreated: (path) => `Share package created:\n${path}`,

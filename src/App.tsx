@@ -21,6 +21,7 @@ import { useSoftwareUpdate } from "./features/software-update/useSoftwareUpdate"
 import { SoftwareUpdateDialog } from "./features/software-update/SoftwareUpdateDialog";
 import { uiText, type UiLanguage, type UiText } from "./i18n";
 import { OutlineRailIcon } from "./ui/RailIcons";
+import { DocumentTabs, type TabAction } from "./ui/DocumentTabs";
 import { createImageAssetPlugins } from "./editor/image";
 import { formulaPlugins } from "./math";
 import { HAKUROU_SCHEMA_VERSION, collectDocumentImageAssets, createDocumentSchema, parseDocumentSidecar, serializeDocumentSidecar, type AssetV1, type DocumentV1 } from "./core/schema";
@@ -154,6 +155,7 @@ type ExternalDocumentChange = LoadedDocument & {
 };
 
 type WritingEditorProps = {
+  showWelcome: boolean;
   sourceMode: boolean;
   documentId: string;
   markdown: string;
@@ -270,7 +272,7 @@ function unchangedOnDisk(tab: DocumentTab, loaded: LoadedDocument) {
 }
 
 function createDocument(
-  markdown = starterDocument,
+  markdown = "",
   path: string | null = null,
   title = "未命名文稿",
   options: { assetFolder?: string | null; document?: DocumentV1; assets?: AssetV1[]; formatSettings?: DocumentFormatSettings; diskBase?: MergeSnapshot } = {},
@@ -314,7 +316,7 @@ function replaceTabFromDisk(tab: DocumentTab, loaded: LoadedDocument): DocumentT
 }
 
 function isPristineWelcomeDocument(document: DocumentTab) {
-  return document.path === null && !document.isDirty && document.content === starterDocument;
+  return document.path === null && !document.isDirty && document.content === "";
 }
 
 function countWords(markdown: string) {
@@ -324,7 +326,7 @@ function countWords(markdown: string) {
   return cjkCharacters + latinWords;
 }
 
-function WritingEditor({ sourceMode, documentId, markdown, showLineNumbers, documentLoadRevision, onContentChange, onEditorReady, onHistoryContext, documentPath, assetFolder, assets, onAssetImported, onAssetResize, formatSettings, onFormatChange, onSelectionChange, text, tableStyle, firstLineIndent, showRevisionChanges, revisionLocations, revisionBaselineKey, onOpenRevisionPreview }: WritingEditorProps) {
+function WritingEditor({ showWelcome, sourceMode, documentId, markdown, showLineNumbers, documentLoadRevision, onContentChange, onEditorReady, onHistoryContext, documentPath, assetFolder, assets, onAssetImported, onAssetResize, formatSettings, onFormatChange, onSelectionChange, text, tableStyle, firstLineIndent, showRevisionChanges, revisionLocations, revisionBaselineKey, onOpenRevisionPreview }: WritingEditorProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const sourceInputRef = useRef<HTMLTextAreaElement>(null);
   const liveEditorRef = useRef<LiveEditor | null>(null);
@@ -500,8 +502,13 @@ function WritingEditor({ sourceMode, documentId, markdown, showLineNumbers, docu
   }, [editorView, onOpenRevisionPreview]);
 
   return <div className={`writing-editor-root${showRevisionChanges ? " is-showing-revision-changes" : ""}`}>
+    {showWelcome && !sourceMode && <div className="document-welcome">
+      <strong>{text.welcomeTitle}</strong>
+      <p>{text.welcomeHint}</p>
+    </div>}
     <div ref={mountRef} hidden={sourceMode} data-milkdown-root="true" onClickCapture={handleDocumentLinkClick} onAuxClickCapture={handleDocumentLinkClick} />
     <MarkdownSourceEditor markdown={markdown} hidden={!sourceMode} ready={Boolean(editorView)} showLineNumbers={showLineNumbers} inputRef={sourceInputRef} text={text}
+      placeholder={showWelcome ? text.welcomeHint : undefined}
       onChange={(markdown) => liveEditorRef.current?.replace(markdown)}
       onHistory={(redo) => { if (redo) liveEditorRef.current?.redo(); else liveEditorRef.current?.undo(); }}
       onSelectionChange={onSelectionChange} />
@@ -513,10 +520,10 @@ function WritingEditor({ sourceMode, documentId, markdown, showLineNumbers, docu
 
 function App() {
   const [startupReady, setStartupReady] = useState(false);
-  const [tabs, setTabsState] = useState<DocumentTab[]>(() => [createDocument()]);
+  const [language, setLanguage] = useState<UiLanguage>(() => window.localStorage.getItem(uiLanguageStorageKey) === "en" ? "en" : "zh");
+  const [tabs, setTabsState] = useState<DocumentTab[]>(() => [createDocument("", null, uiText[language].untitledDocument)]);
   const [activeTabId, setActiveTabId] = useState(() => tabs[0]!.id);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [language, setLanguage] = useState<UiLanguage>(() => window.localStorage.getItem(uiLanguageStorageKey) === "en" ? "en" : "zh");
   const [applicationAppearance, setApplicationAppearance] = useState<ApplicationAppearanceSettings>(readApplicationAppearance);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [collapsedHeadings, setCollapsedHeadings] = useState<Record<string, number[]>>({});
@@ -795,12 +802,12 @@ function App() {
     setActiveVersionComparison((current) => current ? { ...current, presentation: "source" } : current);
   }, [activeDocument.isDirty, text.versionAdvancedUnsavedNotice]);
 
-  const createNewDocument = useCallback(() => {
-    const document = createDocument();
+  const createNewDocument = useCallback((example = false) => {
+    const document = example ? createDocument(starterDocument, null, text.welcomeTitle) : createDocument("", null, text.untitledDocument);
     setTabs((currentTabs) => [...currentTabs, document]);
     setActiveVersionComparison(null);
     setActiveTabId(document.id);
-  }, []);
+  }, [text]);
 
   const rememberRecentFile = useCallback((path: string) => {
     const file = { path, title: filenameFromPath(path) };
@@ -849,11 +856,11 @@ function App() {
       // reused ID would leave the welcome document rendered after opening a
       // real file.
       setTabs([document]);
-      setActiveTabId(document.id);
+      activateDocument(document.id);
       return;
     }
     setTabs((currentTabs) => [...currentTabs, document]);
-    setActiveTabId(document.id);
+    activateDocument(document.id);
   }, [activateDocument]);
 
   const openDocumentPath = useCallback(async (path: string) => {
@@ -1220,8 +1227,8 @@ function App() {
     }
   }, [activeDocument.assetFolder, activeDocument.path, isRestoringVersion, reloadActiveDocumentFromDisk, restoreDialog, runRepositoryOperation, text.versionAlreadyEquivalent, text.versionRestored]);
 
-  const handleSharePackage = useCallback(async () => {
-    if (!activeDocument.path) {
+  const handleSharePackage = useCallback(async (doc = activeDocument) => {
+    if (!doc.path) {
       window.alert(text.sharePackageRequiresSave);
       return;
     }
@@ -1232,17 +1239,17 @@ function App() {
 
     try {
       const formatSettings = {
-        ...activeDocument.formatSettings,
-        documentFingerprint: documentContentFingerprint(activeDocument.content),
+        ...doc.formatSettings,
+        documentFingerprint: documentContentFingerprint(doc.content),
       };
       const sharePackage = await platform.files.exportSharePackage({
-        documentPath: activeDocument.path,
-        content: activeDocument.content,
-        assetFolder: activeDocument.assetFolder,
+        documentPath: doc.path,
+        content: doc.content,
+        assetFolder: doc.assetFolder,
         formatContent: serializeDocumentSidecar({
           schemaVersion: HAKUROU_SCHEMA_VERSION,
-          document: activeDocument.document,
-          assets: activeDocument.assets,
+          document: doc.document,
+          assets: doc.assets,
           format: formatSettings,
         }),
         destinationDir,
@@ -1252,31 +1259,6 @@ function App() {
       window.alert(String(error));
     }
   }, [activeDocument, text.chooseSharePackageDestination, text.sharePackageCreated, text.sharePackageRequiresSave]);
-
-  const closeTab = useCallback((tabId: string) => {
-    const tab = tabs.find((item) => item.id === tabId);
-    if (!tab) return;
-    if (tab.isDirty) {
-      setPendingClose({ kind: "tab", tabId });
-      return;
-    }
-    if (tabId === activeTabId) {
-      setActiveVersionComparison(null);
-      setActiveFeatureId(null);
-      setSidebarOpen(true);
-    }
-    releaseRevisionDataForDocument(tab.path);
-    releaseHistoricalAssetsForDocument(tab.path);
-    const remainingTabs = tabs.filter((item) => item.id !== tabId);
-    if (remainingTabs.length === 0) {
-      const freshDocument = createDocument();
-      setTabs([freshDocument]);
-      setActiveTabId(freshDocument.id);
-      return;
-    }
-    setTabs(remainingTabs);
-    if (tabId === activeTabId) setActiveTabId(remainingTabs[Math.max(0, tabs.indexOf(tab) - 1)]!.id);
-  }, [activeTabId, tabs]);
 
   const discardAndCloseTab = useCallback((tabId: string) => {
     const tab = tabs.find((item) => item.id === tabId);
@@ -1290,14 +1272,47 @@ function App() {
     releaseHistoricalAssetsForDocument(tab.path);
     const remainingTabs = tabs.filter((item) => item.id !== tabId);
     if (remainingTabs.length === 0) {
-      const freshDocument = createDocument();
+      const freshDocument = createDocument("", null, text.untitledDocument);
       setTabs([freshDocument]);
       setActiveTabId(freshDocument.id);
       return;
     }
     setTabs(remainingTabs);
     if (tabId === activeTabId) setActiveTabId(remainingTabs[Math.max(0, tabs.indexOf(tab) - 1)]!.id);
-  }, [activeTabId, tabs]);
+  }, [activeTabId, tabs, text.untitledDocument]);
+
+  const closeTab = useCallback((tabId: string) => {
+    if (tabsRef.current.find((tab) => tab.id === tabId)?.isDirty) {
+      setPendingClose({ kind: "tab", tabId });
+    } else discardAndCloseTab(tabId);
+  }, [discardAndCloseTab]);
+
+  const handleTabAction = async (id: string, action: TabAction) => {
+    const findTarget = () => tabsRef.current.find((tab) => tab.id === id);
+    let tab = findTarget();
+    if (!tab) return;
+    if (action === "close") return closeTab(id);
+    try {
+      if (action === "reveal" || action === "copy") {
+        if (!tab.path) return;
+        if (action === "reveal") await platform.files.revealInDirectory(tab.path);
+        else await platform.files.copyPath(tab.path);
+        return;
+      }
+      if (action === "save" || !tab.path || (action === "window" && tab.isDirty)) {
+        if (!await handleSave(id)) {
+          if (findTarget()?.externalChange) activateDocument(id);
+          return;
+        }
+        tab = findTarget();
+      }
+      if (!tab?.path || action === "save") return;
+      if (action === "share") await handleSharePackage(tab);
+      else if (!tab.isDirty && !tab.externalChange) await platform.window.openDocument(tab.path);
+    } catch (error) {
+      window.alert(String(error));
+    }
+  };
 
   const exitApplication = useCallback(() => {
     void platform.window.requestClose();
@@ -1632,6 +1647,7 @@ function App() {
             <div className="app-menu">
               <button type="button" onClick={() => setOpenMenu(openMenu === "help" ? null : "help")}>{text.help}</button>
               {openMenu === "help" && <div className="app-menu-popup">
+                <button type="button" onClick={() => invokeMenuAction(() => createNewDocument(true))}>{text.welcomeExample}</button>
                 <button type="button" onClick={() => invokeMenuAction(() => void softwareUpdate.controller.check(true))}>{text.softwareUpdate.menu}</button>
                 <span className="app-menu-separator" />
                 <button type="button" onClick={() => invokeMenuAction(() => window.alert(text.aboutMessage))}>{text.about}</button>
@@ -1653,17 +1669,7 @@ function App() {
 
         <div className="workspace-tabs" role="tablist" aria-label={text.openedDocuments}>
           <div className="tab-rail-spacer" aria-hidden="true" />
-          <div className="workspace-tab-scroll">
-            {tabs.map((tab) => (
-              <div className={`workspace-tab-shell ${tab.id === activeTabId ? "is-active" : ""}`} key={tab.id}>
-                <button type="button" className="workspace-tab" role="tab" aria-selected={tab.id === activeTabId} onClick={() => activateDocument(tab.id)}>
-                  <span className={`workspace-tab-dirty ${tab.isDirty ? "is-visible" : ""}`} aria-label={tab.isDirty ? text.unsaved : undefined} />
-                  <span className="workspace-tab-label">{tab.title}</span>
-                </button>
-                <button type="button" className="workspace-tab-close" onClick={() => closeTab(tab.id)} aria-label={text.closeDocumentWithTitle(tab.title)}>×</button>
-              </div>
-            ))}
-          </div>
+          <DocumentTabs tabs={tabs} activeId={activeTabId} text={text} onActivate={activateDocument} onAction={handleTabAction} />
           <div className="editor-mode-switch" role="group" aria-label={text.editorMode}>
             <button type="button" aria-pressed={!sourceMode} disabled={Boolean(activeVersionComparison)} onClick={() => setSourceMode(false)}>{text.visualEditing}</button>
             <button type="button" aria-pressed={sourceMode} disabled={Boolean(activeVersionComparison)} title="Ctrl Shift M" onClick={() => setSourceMode(true)}>{text.sourceEditing}</button>
@@ -1691,7 +1697,8 @@ function App() {
             ))}
           </aside>
           {ActiveFeatureWorkspace ? <aside className="feature-sidebar" aria-label={activeFeature?.label(text)}>
-            <ActiveFeatureWorkspace document={featureDocument} text={text} onSaveDocument={handleSave} repositoryBusy={repositoryBusy} runRepositoryOperation={runRepositoryOperation} hasUnsavedDocuments={tabs.some((tab) => tab.isDirty)} onDiskDocumentsChanged={reconcileOpenDocuments} showRevisionChanges={showRevisionChanges} onShowRevisionChangesChange={setShowRevisionChanges} onVersionStateChanged={() => setHeadRevisionEpoch((epoch) => epoch + 1)} onOpenVersionDiff={openVersionDiff} onOpenVersionHistoryComparison={openVersionHistoryComparison} />
+            <ActiveFeatureWorkspace document={featureDocument} text={text} onSaveDocument={handleSave} repositoryBusy={repositoryBusy} runRepositoryOperation={runRepositoryOperation} hasUnsavedDocuments={tabs.some((tab) => tab.isDirty)} onDiskDocumentsChanged={reconcileOpenDocuments} showRevisionChanges={showRevisionChanges} onShowRevisionChangesChange={setShowRevisionChanges} onVersionStateChanged={() => setHeadRevisionEpoch((epoch) => epoch + 1)}
+              selectedVersionId={activeVersionComparison?.versionId ?? null} onOpenVersionDiff={openVersionDiff} onOpenVersionHistoryComparison={openVersionHistoryComparison} />
           </aside> : sidebarOpen && <aside className="document-sidebar" aria-label={text.documentList}>
             {documentHeadings.length > 0 && <>
               <div className="sidebar-heading sidebar-outline-heading"><span>{text.outline}</span></div>
@@ -1719,6 +1726,7 @@ function App() {
           <section ref={editorStageRef} className={`editor-stage${showLineNumbers ? " has-line-numbers" : ""}`} aria-label={text.editingArea} style={documentFontStyle} hidden={Boolean(activeVersionComparison)}>
               <WritingEditor
                 key={activeDocument.id}
+                showWelcome={isPristineWelcomeDocument(activeDocument)}
                 sourceMode={sourceMode}
                 documentId={activeDocument.id}
                 markdown={activeDocument.content}
