@@ -791,7 +791,7 @@ function App() {
     setActiveTabId(documentId);
   }, []);
 
-  const openVersionDiff = useCallback((change: VersionChange) => setActiveVersionComparison({ initialPath: change.path, versionId: null, presentation: "rendered" }), []);
+  const openVersionDiff = useCallback((change?: VersionChange) => setActiveVersionComparison({ initialPath: change?.path ?? null, versionId: null, presentation: "rendered" }), []);
   const openVersionHistoryComparison = useCallback((version: VersionRecord) => setActiveVersionComparison({ initialPath: null, versionId: version.id, presentation: "rendered" }), []);
   const openRevisionPreviewAtLocation = useCallback((location: RevisionLocation) => setActiveVersionComparison({ initialPath: null, versionId: null, presentation: "rendered", focusLocation: location }), []);
   const closeVersionDiff = useCallback(() => {
@@ -1318,14 +1318,16 @@ function App() {
     void platform.window.requestClose();
   }, []);
 
-  const requestAppClose = useCallback(() => {
+  const requestAppClose = useCallback(async (exit = false) => {
     if (softwareUpdate.controller.snapshot().phase === "installing") return;
-    if (tabs.some((tab) => tab.isDirty)) {
+    if (!exit && await platform.window.hideToTray().catch(() => false)) return;
+    if (softwareUpdate.controller.snapshot().phase === "installing") return;
+    if (tabsRef.current.some((tab) => tab.isDirty)) {
       setPendingClose({ kind: "app" });
       return;
     }
     exitApplication();
-  }, [exitApplication, tabs, softwareUpdate.controller]);
+  }, [exitApplication, softwareUpdate.controller]);
 
   const runEditCommand = useCallback((command: "undo" | "redo" | "cut" | "copy" | "paste") => {
     const editor = liveEditorsRef.current.get(activeDocument.id);
@@ -1339,7 +1341,7 @@ function App() {
   const handleWindowControl = useCallback(async (action: "minimize" | "maximize" | "close") => {
     if (action === "minimize") await platform.window.minimize();
     if (action === "maximize") await platform.window.toggleMaximize();
-    if (action === "close") requestAppClose();
+    if (action === "close") await requestAppClose();
   }, [requestAppClose]);
 
   const startWindowDragging = useCallback((event: React.MouseEvent<HTMLElement>) => {
@@ -1434,14 +1436,9 @@ function App() {
   }, []);
 
   useEffect(() => {
-    let unlisten: (() => void) | undefined;
-    void platform.window.onCloseRequested(() => {
-      if (softwareUpdate.controller.snapshot().phase === "installing") return;
-      if (tabsRef.current.some((tab) => tab.isDirty)) setPendingClose({ kind: "app" });
-      else exitApplication();
-    }).then((dispose) => { unlisten = dispose; });
-    return () => unlisten?.();
-  }, [exitApplication, softwareUpdate.controller]);
+    const subscription = platform.window.onCloseRequested(exit => void requestAppClose(exit));
+    return () => { void subscription.then(dispose => dispose()); };
+  }, [requestAppClose]);
 
   const isHeadingVisibleInOutline = useCallback((headingIndex: number) => {
     return !activeCollapsedHeadings.some((parentIndex) => {
@@ -1540,7 +1537,7 @@ function App() {
       <div className="window-controls">
         <button type="button" onClick={() => void handleWindowControl("minimize")} aria-label={text.minimize}>—</button>
         <button type="button" onClick={() => void handleWindowControl("maximize")} aria-label={text.maximize}>□</button>
-        <button type="button" onClick={requestAppClose} aria-label={text.close}>×</button>
+        <button type="button" onClick={() => void requestAppClose(true)} aria-label={text.close}>×</button>
       </div>
     </header>
     <div className="app-startup-status" role="status">{text.startupLoading}</div>
@@ -1581,6 +1578,7 @@ function App() {
                 <button type="button" disabled={!activeDocument.path || repositoryBusy} onClick={() => invokeMenuAction(() => void handleUpdateWorkingDirectory())}>{text.remoteSync.pull}</button>
                 <span className="app-menu-separator" />
                 <button type="button" onClick={() => invokeMenuAction(() => closeTab(activeTabId))}>{text.closeDocument} <kbd>Ctrl W</kbd></button>
+                <button type="button" onClick={() => invokeMenuAction(() => void requestAppClose(true))}>{language === "zh" ? "退出 Hakurou Paper" : "Quit Hakurou Paper"}</button>
               </div>}
             </div>
             <div className="app-menu">

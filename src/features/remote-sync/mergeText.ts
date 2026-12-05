@@ -1,5 +1,5 @@
 export const remoteMergeZh = {
-  open: "比较与合并", title: "比较并合并远程修改", close: "取消并返回", loading: "正在读取版本…", loadFailed: "读取失败，请重新打开比较。",
+  open: "对比本地与远程", title: "比较并合并远程修改", close: "取消并返回", loading: "正在读取版本…", loadFailed: "读取失败，请重新打开比较。",
   scope: "本次操作涉及整个仓库分支。预览和冲突选择不会改动当前文件；确认后才更新工作目录。",
   cached: "比较的是已获取的远程记录。需要最新版本时，请先返回并点击“检查更新”。",
   base: "共同版本", local: "本地版本", remote: "远程版本", commits: "双方的独立版本", files: "文件改动", noFiles: "没有文件差异。",

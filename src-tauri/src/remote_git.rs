@@ -16,6 +16,10 @@ use tauri::AppHandle;
 
 pub(crate) static REMOTE_OPERATION: Mutex<()> = Mutex::new(());
 
+#[cfg(windows)]
+#[path = "wps_transfer.rs"]
+pub(crate) mod wps;
+
 #[derive(Clone, Debug)]
 struct Endpoint {
     url: String,

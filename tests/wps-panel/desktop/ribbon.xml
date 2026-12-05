@@ -1,0 +1,16 @@
+<customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui">
+  <ribbon><tabs><tab id="hakurouTab" label="Hakurou">
+    <group id="hpHistory" label="文档版本">
+      <button id="history" label="版本历史" size="large" getImage="HakurouImage" onAction="HakurouAction" screentip="查看当前文件的提交和关联稿件"/>
+      <button id="commit" label="创建版本" size="large" getImage="HakurouImage" onAction="HakurouAction" screentip="为已保存的文件记录一次本地版本"/>
+    </group>
+    <group id="hpCompare" label="版本对比">
+      <button id="changes" label="只看修改" size="large" getImage="HakurouImage" onAction="HakurouAction" screentip="跳过未修改的段落和幻灯片"/>
+      <button id="full" label="完整对比" size="large" getImage="HakurouImage" onAction="HakurouAction" screentip="并排浏览两个版本"/>
+    </group>
+    <group id="hpSync" label="远程仓库">
+      <button id="push" label="上传版本" size="large" getImage="HakurouImage" onAction="HakurouAction" screentip="核对分支和目标仓库后再上传"/>
+      <button id="fetch" label="检查更新" size="large" getImage="HakurouImage" onAction="HakurouAction" screentip="下载并比较远程版本，不覆盖打开的文件"/>
+    </group>
+  </tab></tabs></ribbon>
+</customUI>

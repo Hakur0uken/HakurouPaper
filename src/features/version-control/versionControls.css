@@ -1,0 +1,53 @@
+/* Shared by the Markdown workspace and both offline WPS add-ins. */
+.version-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  border-bottom: 1px solid #dedbd4;
+  padding-top: 4px;
+}
+.version-tabs button, button.version-action {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #625e55;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.version-tabs button[aria-pressed] {
+  min-width: 52px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+}
+.version-tabs button[aria-pressed="true"] {
+  color: #31503b;
+  border-bottom-color: #54715a;
+  font-weight: 600;
+}
+.version-tabs .version-action, button.version-action {
+  color: #416449;
+  font-size: 12px;
+  padding: 4px 6px;
+}
+.version-tabs .version-action { margin-left: auto; align-self: center; }
+.version-tabs button:hover:not(:disabled), button.version-action:hover:not(:disabled) {
+  background: #e9e7e1;
+  color: #31503b;
+}
+.version-tabs button:disabled, button.version-action:disabled { opacity: .55; cursor: default; }
+.version-tabs button:focus-visible, button.version-action:focus-visible,
+.rendered-revision-actions button:focus-visible {
+  outline: 2px solid #6f8d72;
+  outline-offset: -3px;
+}
+.rendered-revision-actions button[aria-pressed="true"],
+.modes button[aria-pressed="true"], .pages button[aria-pressed="true"] {
+  background: #e3ede2;
+  border-color: #a3bba3;
+  color: #254c30;
+  font-weight: 600;
+}

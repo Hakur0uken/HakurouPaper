@@ -57,6 +57,9 @@ export function VersionControlWorkspace(props: FeatureWorkspaceProps) {
   const [versionMessage, setVersionMessage] = useState("");
   const [isCreatingVersion, setIsCreatingVersion] = useState(false);
   const [createMessage, setCreateMessage] = useState<string | null>(null);
+  const [page, setPage] = useState<"history" | "sync" | "commit">("history");
+  const ui = text.versionUi;
+  useEffect(() => { setPage("history"); setCreateMessage(null); setVersionMessage(""); }, [document.path]);
   const requestIdRef = useRef(0);
 
   const inspect = useCallback(async () => {
@@ -128,6 +131,7 @@ export function VersionControlWorkspace(props: FeatureWorkspaceProps) {
           assetFolder: document.assetFolder,
         });
         await inspect();
+        setPage("commit");
         onVersionStateChanged();
       });
     } catch (error) {
@@ -179,6 +183,9 @@ export function VersionControlWorkspace(props: FeatureWorkspaceProps) {
     try {
       const saved = await onSaveDocument();
       if (!saved) return false;
+      if (!identity.nickname) await platform.versionControl.configureIdentity({
+        documentPath: document.path, assetFolder: document.assetFolder, nickname: identityDraft.trim(),
+      });
       await platform.versionControl.createVersion({
         documentPath: document.path,
         assetFolder: document.assetFolder,
@@ -195,7 +202,7 @@ export function VersionControlWorkspace(props: FeatureWorkspaceProps) {
     } finally {
       setIsCreatingVersion(false);
     }
-  }, [document.assetFolder, document.path, inspect, isCreatingVersion, onSaveDocument, onVersionStateChanged, text.versionCreated, text.versionMessageRequired, versionMessage]);
+  }, [document.assetFolder, document.path, identity.nickname, identityDraft, inspect, isCreatingVersion, onSaveDocument, onVersionStateChanged, text.versionCreated, text.versionMessageRequired, versionMessage]);
 
   // Git returns only the current manuscript scope (Markdown, its asset folder,
   // and hakurou.json). Present that as one logical manuscript change instead
@@ -204,13 +211,28 @@ export function VersionControlWorkspace(props: FeatureWorkspaceProps) {
   const manuscriptChange = manuscriptChanges.find((change) => change.isDocument) ?? manuscriptChanges[0];
   const hasIdentity = Boolean(identity.nickname);
   const hasDocumentChanges = document.isDirty || (changesState.kind === "ready" && changesState.changes.length > 0);
-  const canCreateVersion = hasIdentity && changesState.kind === "ready" && hasDocumentChanges && versionMessage.trim().length > 0 && !isCreatingVersion && !repositoryBusy;
+  const canCreateVersion = (hasIdentity ? !editingIdentity : Boolean(identityDraft.trim())) && changesState.kind === "ready" && hasDocumentChanges && versionMessage.trim().length > 0 && !isCreatingVersion && !repositoryBusy;
+  const showCreate = page === "commit";
+  const latest = historyState.kind === "ready" ? historyState.versions[0] : undefined;
+  const review = () => {
+    if (hasDocumentChanges) onOpenVersionDiff(manuscriptChange);
+    else if (latest) onOpenVersionHistoryComparison(latest);
+  };
 
   return <div className="feature-workspace version-control-workspace">
     <header className="feature-workspace-header">
       <h1>{text.versionManagement}</h1>
       <p>{text.versionManagementDescription}</p>
     </header>
+    {state.kind === "repository" && <nav className="version-tabs" aria-label={text.versionManagement}>
+      {(["history", "sync"] as const).map(id => <button type="button" key={id} data-page={id}
+        aria-pressed={(showCreate ? "history" : page) === id} disabled={repositoryBusy}
+        onClick={() => setPage(id)}>{ui.tabs[id]}</button>)}
+      <button type="button" className="version-action" disabled={repositoryBusy}
+        onClick={() => { setCreateMessage(null); setPage(showCreate ? "history" : "commit"); }}>
+        {showCreate ? "← " + ui.back : "＋ " + ui.create}
+      </button>
+    </nav>}
 
     {state.kind === "unsaved" && <section className="version-control-card version-control-message" role="status"><p>{text.versionRequiresSavedDocument}</p></section>}
 
@@ -251,22 +273,20 @@ export function VersionControlWorkspace(props: FeatureWorkspaceProps) {
     </>}
 
     {state.kind === "repository" && <>
-      <section className="version-control-status" aria-live="polite">
-        <span className="version-control-status-dot" />
-        <strong>{text.versionEnabled}</strong>
-        <div className="version-control-status-actions"><button type="button" onClick={() => void inspect()}>{text.versionRefresh}</button></div>
-      </section>
-      <section className="version-control-card version-change-card">
+      <div className="version-tools" hidden={page !== "history"}>
+        <label className="version-change-visibility"><input type="checkbox" checked={showRevisionChanges} onChange={(event) => onShowRevisionChangesChange(event.target.checked)} /> {text.versionShowRevisionChanges}</label>
+        <button type="button" className="version-action" disabled={repositoryBusy} onClick={() => void inspect()}>{text.versionRefresh}</button>
+      </div>
+      <section className="version-control-card version-change-card" hidden={page !== "history" || (!hasDocumentChanges && changesState.kind === "ready")}>
         <div className="version-change-card-heading">
           <h2>{text.versionCurrentChanges}</h2>
           {changesState.kind === "ready" && <span>{manuscriptChanges.length > 0 ? 1 : 0}</span>}
         </div>
-        <label className="version-change-visibility"><input type="checkbox" checked={showRevisionChanges} onChange={(event) => onShowRevisionChangesChange(event.target.checked)} /> {text.versionShowRevisionChanges}</label>
         {document.isDirty && <p className="version-unsaved-content-notice">{text.versionUnsavedContentNotice}</p>}
         {changesState.kind === "loading" && <p className="version-change-loading">{text.versionDiffLoading}</p>}
         {changesState.kind === "error" && <p className="version-change-error">{changesState.message}</p>}
         {changesState.kind === "ready" && (manuscriptChanges.length === 0
-          ? <p className="version-no-changes">{text.versionNoChanges}</p>
+          ? document.isDirty ? <button type="button" className="version-change-item is-modified" onClick={() => onOpenVersionDiff()}>{text.versionPreviewUnsavedContent}</button> : <p className="version-no-changes">{text.versionNoChanges}</p>
           : <div className="version-change-list">
             {manuscriptChange && <button type="button" className="version-change-item is-modified" onClick={() => onOpenVersionDiff(manuscriptChange)}>
               <span className="version-change-symbol" aria-hidden="true">●</span>
@@ -278,7 +298,7 @@ export function VersionControlWorkspace(props: FeatureWorkspaceProps) {
           </div>)}
       </section>
 
-      <section className="version-control-card version-author-card">
+      <section className="version-control-card version-author-card" hidden={!showCreate}>
         <h2>{text.versionAuthorInformation}</h2>
         <p>{text.versionNicknameHelp}</p>
         {!hasIdentity || editingIdentity ? <>
@@ -288,8 +308,10 @@ export function VersionControlWorkspace(props: FeatureWorkspaceProps) {
         {identityMessage && <p className="version-create-message is-error" role="alert">{identityMessage}</p>}
       </section>
 
-      <section className="version-control-card version-create-card">
+      <section className="version-control-card version-create-card" hidden={!showCreate}>
         <h2>{text.versionCreate}</h2>
+        {changesState.kind === "ready" && !hasDocumentChanges && <p>{text.versionNoChanges}</p>}
+        {changesState.kind === "error" && <p className="version-change-error">{changesState.message}</p>}
         <label className="version-description-field">
           <span>{text.versionDescription}</span>
           <input value={versionMessage} disabled={repositoryBusy} maxLength={160} onChange={(event) => { setVersionMessage(event.target.value); setCreateMessage(null); }} placeholder={text.versionDescriptionHint} />
@@ -297,16 +319,19 @@ export function VersionControlWorkspace(props: FeatureWorkspaceProps) {
         <p>{text.versionDescriptionHelp}</p>
         {createMessage && <p className={`version-create-message ${createMessage === text.versionCreated ? "is-success" : "is-error"}`} role="status">{createMessage}</p>}
         <div className="version-control-actions">
-          <button type="button" className="is-primary" disabled={!canCreateVersion} onClick={() => void runRepositoryOperation(async () => { await createVersion(); }).catch((error) => setCreateMessage(String(error)))}>
+          <button type="button" className="is-primary" disabled={!canCreateVersion} onClick={() => void runRepositoryOperation(async () => { if (await createVersion()) setPage("history"); }).catch((error) => setCreateMessage(String(error)))}>
             {isCreatingVersion ? text.versionCreatingVersion : text.versionCreateVersion}
           </button>
         </div>
       </section>
     </>}
-    <RemoteSyncWorkspace {...props} changesReady={changesState.kind === "ready"} hasDocumentChanges={hasDocumentChanges} canCreateVersion={canCreateVersion} onCreateVersion={createVersion} versionDescription={versionMessage.trim()} />
+    <div hidden={page !== "sync"}><RemoteSyncWorkspace {...props} changesReady={changesState.kind === "ready"} hasDocumentChanges={hasDocumentChanges} /></div>
     {state.kind === "repository" && <>
-      <section className="version-control-card version-history-card">
-        <h2>{text.versionHistory}</h2>
+      <section className="version-control-card version-history-card" hidden={page !== "history"}>
+        <div className="version-change-card-heading"><h2>{ui.history}</h2>
+          {(latest || hasDocumentChanges) && <button type="button" className="version-action" disabled={repositoryBusy} onClick={review}>{ui.review}</button>}
+        </div>
+        {createMessage === text.versionCreated && page === "history" && <p role="status" className="version-create-message is-success">{createMessage}</p>}
         {historyState.kind === "loading" && <p className="version-change-loading">{text.versionHistoryLoading}</p>}
         {historyState.kind === "error" && <p className="version-change-error">{historyState.message}</p>}
         {historyState.kind === "ready" && (historyState.versions.length === 0
@@ -314,14 +339,14 @@ export function VersionControlWorkspace(props: FeatureWorkspaceProps) {
           : <div className="version-history-list">
             {historyState.versions.map((version) => <button type="button" className="version-history-item" key={version.id}
               aria-current={props.selectedVersionId === version.id ? "true" : undefined}
-              onClick={() => onOpenVersionHistoryComparison(version)} title={version.shortId}>
+              onClick={() => onOpenVersionHistoryComparison(version)} title={ui.review + " · " + version.shortId}>
               <strong>{version.message}</strong>
-              <small>{version.authorName ? `${version.authorName} · ${versionTime(version.timestamp)}` : versionTime(version.timestamp)}</small>
+              <small>{version.shortId} · {version.authorName ? `${version.authorName} · ${versionTime(version.timestamp)}` : versionTime(version.timestamp)}</small>
             </button>)}
           </div>)}
       </section>
 
-      <section className="version-control-card version-scope-card">
+      <section className="version-control-card version-scope-card" hidden={page !== "commit"}>
         <h2>{text.versionScope}</h2>
         <ScopeList scope={state.repository.documentScope} assetFolder={document.assetFolder} text={text} />
       </section>

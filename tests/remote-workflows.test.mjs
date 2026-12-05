@@ -13,7 +13,10 @@ async function load(path, dependencies = {}) {
 }
 const { uploadVersion, updateWorkingDirectory, completeReviewedMerge } = await load("../src/features/remote-sync/workflows.ts");
 const mergeText = await load("../src/features/remote-sync/mergeText.ts");
-const { remoteSyncZh: text } = await load("../src/features/remote-sync/text.ts", { "./mergeText": mergeText });
+const labels = JSON.parse(await readFile(new URL("../src/features/version-control/versionLabels.json", import.meta.url), "utf8"));
+const { remoteSyncZh: text } = await load("../src/features/remote-sync/text.ts", {
+  "./mergeText": mergeText, "../version-control/versionLabels.json": { default: labels },
+});
 const remote = { name: "origin", fetchUrl: "https://gitee.com/example/paper.git", pushUrl: "https://gitee.com/example/paper.git", targetBranch: "main", accountId: "account-a", accountIssue: null };
 const baseline = { repositoryRoot: "C:/paper", branch: "main", hasCommits: true, dirty: false, remotes: [remote], defaultRemote: "origin", stateToken: "before", changedPaths: [] };
 const target = { repository: baseline, remote, createVersion: true };

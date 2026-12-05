@@ -1444,12 +1444,15 @@ dependencies = [
 
 [[package]]
 name = "hakurou-paper"
-version = "0.9.1"
+version = "0.10.0-beta.1"
 dependencies = [
  "base64 0.22.1",
  "cfb",
+ "httparse",
  "notify",
  "png 0.17.16",
+ "quick-xml",
+ "ring",
  "serde",
  "serde_json",
  "sha2",
@@ -1461,6 +1464,8 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
  "uuid",
+ "webview2-com",
+ "windows-core 0.62.2",
  "windows-sys 0.61.2",
  "zip 0.6.6",
 ]

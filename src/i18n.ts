@@ -3,7 +3,9 @@ import { softwareUpdateZh, softwareUpdateEn, type SoftwareUpdateText } from "./f
 
 export type UiLanguage = "zh" | "en";
 
+import versionLabels from "./features/version-control/versionLabels.json";
 export type UiText = {
+  versionUi: typeof versionLabels.zh;
   remoteSync: RemoteSyncText;
   softwareUpdate: SoftwareUpdateText;
   startupLoading: string;
@@ -457,6 +459,7 @@ export const uiText: Record<UiLanguage, UiText> = {
     documentStats: (words, characters) => `${words} 字 · ${characters} 字符`,
     documentDelivery: "文稿交付",
     documentDeliveryDescription: "为日常交付生成可继续编辑的 Word，或在需要时使用复杂模板的精确导出能力。",
+    versionUi: versionLabels.zh,
     versionManagement: "版本管理",
     versionManagementDescription: "记录文稿修改、查看历史，并与远程仓库同步。",
     versionRequiresSavedDocument: "请先保存文稿，再启用版本管理。",
@@ -800,6 +803,7 @@ export const uiText: Record<UiLanguage, UiText> = {
     documentStats: (words, characters) => `${words} words · ${characters} characters`,
     documentDelivery: "Document Delivery",
     documentDeliveryDescription: "Create editable Word documents for everyday delivery, or use precise export when a complex template matters.",
+    versionUi: versionLabels.en,
     versionManagement: "Version Management",
     versionManagementDescription: "Record manuscript changes, browse history, and sync with your remote repository.",
     versionRequiresSavedDocument: "Save the document before enabling version management.",

@@ -3,6 +3,14 @@ use tauri::{Emitter, Manager, State};
 
 const NEW_WINDOW: &str = "--new-window";
 
+// Match only the isolated WPS launch. A shell document open must always
+// surface the editor, even when a launch happens concurrently.
+#[cfg(any(windows, test))]
+pub(crate) fn wps_background(args: impl IntoIterator<Item = impl AsRef<std::ffi::OsStr>>) -> bool {
+    let mut args = args.into_iter().skip(1);
+    args.next().is_some_and(|v| v.as_ref() == "--wps-background") && args.next().is_none()
+}
+
 pub(crate) fn independent_window() -> bool {
     std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new(NEW_WINDOW))
 }
@@ -82,6 +90,15 @@ pub(crate) fn take_open_markdown_requests(state: State<'_, OpenRequests>) -> Vec
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_standalone_plugin_switch_is_silent() {
+        assert!(wps_background(["Paper.exe", "--wps-background"]));
+        assert!(!wps_background(["Paper.exe"]));
+        assert!(!wps_background(["Paper.exe", "paper.md"]));
+        assert!(!wps_background(["Paper.exe", "--wps-background", "paper.md"]));
+        assert!(!wps_background(["Paper.exe", NEW_WINDOW, "paper.md"]));
+    }
 
     #[test]
     fn independent_window_requires_an_existing_absolute_document() {

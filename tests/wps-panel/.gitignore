@@ -1,0 +1,6 @@
+node_modules/
+tooling/
+writer.png
+slides.png
+*.7z
+pair.js

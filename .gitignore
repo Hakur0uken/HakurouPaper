@@ -41,5 +41,13 @@ research/
 # Local build caches for the experimental Word-template export Skill helper.
 /.dotnet-cli/
 /.nuget-packages/
+/src-tauri/target-release-*/
+/安装包/
+/test/
+**/wps-versions-v2.key
+**/agent-connection.json
+**/paper.json
+**/wps-addon-build/
+**/wps-addon-publish/
 /skills/hakurou-word-template-export/bin/
 /skills/hakurou-word-template-export/obj/

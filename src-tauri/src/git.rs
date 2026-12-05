@@ -11,6 +11,9 @@ use std::{
 
 use crate::{hidden_process_command, is_markdown_path};
 
+#[path = "office_storage.rs"]
+mod office_storage;
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GitInstallationStatus {
@@ -294,6 +297,7 @@ fn git_output_in(directory: &Path, arguments: &[&str]) -> Result<Output, String>
 
 fn git_output_in_owned(directory: &Path, arguments: &[String]) -> Result<Output, String> {
     hidden_process_command(OsStr::new("git"))
+        .arg("--literal-pathspecs")
         .arg("-C")
         .arg(directory)
         .args(arguments)
@@ -314,6 +318,26 @@ fn validate_document_path(value: &str) -> Result<PathBuf, String> {
     }
     path.canonicalize()
         .map_err(|error| format!("无法解析文稿路径：{error}"))
+}
+
+// Office versions contain only the saved file. Markdown-aware comparison, restore,
+// resource extraction and remote operations keep the original Markdown-only guard.
+fn validate_version_target(value: &str, assets: Option<&str>) -> Result<PathBuf, String> {
+    let path = Path::new(value);
+    if is_markdown_path(path) {
+        return validate_document_path(value);
+    }
+    let office = |p: &Path| {
+        p.extension().and_then(OsStr::to_str).is_some_and(|ext|
+            ["docx", "pptx", "doc", "ppt", "wps", "dps"].iter().any(|s| ext.eq_ignore_ascii_case(s)))
+            && !p.file_name().unwrap_or_default().to_string_lossy().starts_with("~$")
+    };
+    if assets.is_some() || !path.is_absolute() || !path.is_file() || path.is_symlink() || !office(path) {
+        return Err("请选择已保存到本地的 Word 或演示文稿文件。".into());
+    }
+    let resolved = path.canonicalize().map_err(|e| e.to_string())?;
+    if !office(&resolved) { return Err("无法确认 Office 文档路径。".into()); }
+    Ok(resolved)
 }
 
 fn safe_asset_folder(value: &str) -> bool {
@@ -1574,6 +1598,10 @@ fn history_for_context(
     context: &RepositoryContext,
     limit: usize,
 ) -> Result<Vec<VersionRecord>, String> {
+    history_page(context, limit, 0)
+}
+
+fn history_page(context: &RepositoryContext, limit: usize, skip: usize) -> Result<Vec<VersionRecord>, String> {
     if !has_commits(&context.root)? {
         return Ok(Vec::new());
     }
@@ -1582,6 +1610,7 @@ fn history_for_context(
         "--format=%H%x00%h%x00%s%x00%cI%x00%an%x00%ae%x00%P%x00".to_string(),
         "-n".to_string(),
         limit.clamp(1, 30).to_string(),
+        format!("--skip={skip}"),
         "--".to_string(),
     ];
     arguments.extend(scope_pathspecs(&context.scope));
@@ -1590,6 +1619,117 @@ fn history_for_context(
         return Err(format!("无法读取版本历史：{}", output_message(&output)));
     }
     Ok(version_records_from_output(&output.stdout))
+}
+
+// Read only the linked document. Never accept an arbitrary revision expression or tree path.
+pub(crate) fn linked_history(path: &str, assets: Option<&str>, skip: usize, limit: usize) -> Result<Vec<VersionRecord>, String> {
+    let document = validate_version_target(path, assets)?;
+    history_page(&repository_context(&document, assets)?, limit, skip)
+}
+
+#[cfg(windows)]
+pub(crate) fn office_scope(path:&str)->Result<(PathBuf,String),String>{
+    let file = validate_version_target(path,None)?;
+    let root=repository_root(file.parent().ok_or("无法确定文稿所在目录。")?)?
+        .ok_or("当前文稿尚未启用版本管理。")?;
+    let relative=repository_relative_path(&root,&file)?;
+    Ok((root,relative))
+}
+
+// Panel-only local creation needs no remote enumeration or account lookup.
+// The status headers and the path-specific index state come from one Git call.
+#[cfg(windows)]
+pub(crate) fn office_local_state(app:&tauri::AppHandle,path:&str)->Result<serde_json::Value,String>{
+    let file=validate_version_target(path,None)?;
+    let Some(root)=repository_root(file.parent().ok_or("无法确定文稿所在目录。")?)? else {
+        return Ok(serde_json::json!({"repo":{"isRepository":false}}));
+    };
+    let relative=repository_relative_path(&root,&file)?;
+    let output=git_output_in(&root,&["--literal-pathspecs","status","--porcelain=v2","--branch",
+        "--no-ahead-behind","--untracked-files=all","--",&relative])?;
+    if !output.status.success(){return Err("无法核对本地 Git 状态。".into());}
+    let status=String::from_utf8_lossy(&output.stdout);
+    let branch=status.lines().find_map(|l|l.strip_prefix("# branch.head ")).ok_or("无法确认当前分支。")?;
+    let head=status.lines().find_map(|l|l.strip_prefix("# branch.oid ")).ok_or("无法确认当前版本。")?;
+    let nickname=read_nickname_profile(&nickname_profile_path(app)?)?.map(|p|p.nickname);
+    Ok(serde_json::json!({
+        "repo":{"isRepository":true,"repositoryRoot":root,"currentBranch":branch},
+        "head":head,"nickname":nickname,"canPanelCommit":true,
+        "documentChanged":status.lines().any(|l|!l.starts_with("# ")),
+        "status":status
+    }))
+}
+
+#[cfg(windows)]
+pub(crate) fn office_commit(app:&tauri::AppHandle,path:&str,message:&str,nickname:&str)->Result<VersionRecord,String>{
+    office_commit_with_profile(&nickname_profile_path(app)?,path,message,nickname)
+}
+
+#[cfg(windows)]
+fn office_commit_with_profile(profile_path:&Path,path:&str,message:&str,nickname:&str)->Result<VersionRecord,String>{
+    let message = validate_version_message(message)?;
+    let (root,relative)=office_scope(path)?;
+    let spec=format!(":(literal){relative}");
+    let identity=match read_nickname_profile(profile_path)? {
+        Some(p)=>p,
+        None=>save_nickname_profile(profile_path,nickname)?,
+    };
+    let staged=git_output_in(&root,&["diff","--cached","--quiet","--",&spec])?;
+    if !staged.status.success(){return Err("该文档已有暂存修改，请先在 Git 中处理。".into())}
+    let tracked=git_output_in(&root,&["ls-files","--error-unmatch","--",&spec])?.status.success();
+    if !tracked && !git_output_in(&root,&["add","--intent-to-add","--",&spec])?.status.success(){
+        return Err("无法加入版本管理，请检查 Git 忽略规则和目录权限。".into())
+    }
+    // commit_with_identity already passes --literal-pathspecs to Git.
+    let result=commit_with_identity(&root,&["commit".into(),"--only".into(),"-m".into(),message,"--".into(),relative],Some(&identity))?;
+    if !result.status.success(){return Err("没有可提交的改动，或 Git 拒绝了提交。请检查仓库状态。".into())}
+    let record=version_record_for_id(&root,"HEAD")?;
+    office_storage::schedule(&root, Path::new(path));
+    Ok(record)
+}
+
+#[cfg(all(windows, feature="wps-panel", test))]
+#[test]
+fn wps_commit_keeps_other_staging_and_rejects_cross_document_revisions() {
+    let root=std::env::temp_dir().join(format!("wps-commit-{}",uuid::Uuid::new_v4()));
+    fs::create_dir_all(&root).unwrap();
+    let path=root.join("论文 [A].docx");
+    let nickname=root.join("identity.json");
+    let doc=path.to_str().unwrap();
+    fs::write(&path,b"first").unwrap();
+    init_version_repository(doc.into(),None).unwrap();
+    fs::write(root.join("other.pptx"),b"exclude").unwrap();
+    assert!(git_output_in(&root,&["add","--","other.pptx"]).unwrap().status.success());
+    let first=office_commit_with_profile(&nickname,doc,"initial","Tester").unwrap();
+    assert_eq!(linked_content(doc,None,&first.id,false).unwrap(),b"first");
+    assert_eq!(String::from_utf8_lossy(&git_output_in(&root,&["diff","--cached","--name-only"]).unwrap().stdout).trim(),"other.pptx");
+    assert!(linked_content(root.join("other.pptx").to_str().unwrap(),None,&first.id,false).is_err());
+    assert!(office_commit_with_profile(&nickname,doc,"unchanged","").is_err());
+    fs::write(&path,b"second").unwrap();
+    office_commit_with_profile(&nickname,doc,"revised","").unwrap();
+    assert_eq!(linked_history(doc,None,0,24).unwrap().len(),2);
+    assert!(linked_content(doc,None,"HEAD:other.pptx",false).is_err());
+    fs::remove_dir_all(root).unwrap();
+}
+
+pub(crate) fn linked_content(path: &str, assets: Option<&str>, id: &str, parent: bool) -> Result<Vec<u8>, String> {
+    if !matches!(id.len(), 40 | 64) || !id.bytes().all(|b| b.is_ascii_hexdigit()) { return Err("invalid".into()); }
+    let document = validate_version_target(path, assets)?;
+    let context = repository_context(&document, assets)?;
+    let version = target_version_for_context(&context, id)?;
+    let rev = if parent {
+        let Some(first) = version.parent_ids.first() else { return Ok(Vec::new()) };
+        first
+    } else { &version.id };
+    let file = &context.scope.document;
+    let size = git_output_in_owned(&context.root, &["cat-file".into(), "-s".into(), format!("{rev}:{file}")])?;
+    if !size.status.success() {
+        let entry = git_output_in_owned(&context.root, &["ls-tree".into(), rev.clone(), "--".into(), file.clone()])?;
+        if entry.status.success() && entry.stdout.is_empty() { return Ok(Vec::new()) }
+        return Err("missing".into());
+    }
+    if String::from_utf8_lossy(&size.stdout).trim().parse::<usize>().unwrap_or(usize::MAX) > 96 * 1024 * 1024 { return Err("tooLarge".into()); }
+    target_file_content(&context.root, rev, file)
 }
 
 fn validate_nickname(value: &str) -> Result<String, String> {
@@ -1652,7 +1792,7 @@ pub(crate) fn apply_version_identity(app: &tauri::AppHandle, command: &mut std::
 
 fn commit_with_identity(root: &Path, arguments: &[String], profile: Option<&NicknameProfile>) -> Result<Output, String> {
     let mut command = hidden_process_command(OsStr::new("git"));
-    command.arg("-C").arg(root).args(arguments);
+    command.arg("--literal-pathspecs").arg("-C").arg(root).args(arguments);
     if let Some(profile) = profile { apply_nickname_identity(&mut command, profile); }
     command.output().map_err(|_| "无法启动 Git 创建版本。".into())
 }
@@ -2025,7 +2165,7 @@ pub fn inspect_version_repository(
     document_path: String,
     asset_folder: Option<String>,
 ) -> Result<VersionRepositoryInfo, String> {
-    let document = validate_document_path(&document_path)?;
+    let document = validate_version_target(&document_path, asset_folder.as_deref())?;
     inspect_repository_impl(&document, asset_folder.as_deref())
 }
 
@@ -2034,7 +2174,7 @@ pub fn init_version_repository(
     document_path: String,
     asset_folder: Option<String>,
 ) -> Result<VersionRepositoryInfo, String> {
-    let document = validate_document_path(&document_path)?;
+    let document = validate_version_target(&document_path, asset_folder.as_deref())?;
     let document_dir = document.parent().ok_or("无法确定文稿所在目录。")?;
 
     // Re-check through Git before initialising to avoid nested repositories.
@@ -2258,10 +2398,12 @@ pub fn create_version(
     asset_folder: Option<String>,
     message: String,
 ) -> Result<VersionRecord, String> {
-    let document = validate_document_path(&document_path)?;
+    let document = validate_version_target(&document_path, asset_folder.as_deref())?;
     let context = repository_context(&document, asset_folder.as_deref())?;
     let profile = require_nickname_profile(&app)?;
-    create_version_with_identity(&context, &validate_version_message(&message)?, Some(&profile))
+    let record = create_version_with_identity(&context, &validate_version_message(&message)?, Some(&profile))?;
+    office_storage::schedule(&context.root, &document);
+    Ok(record)
 }
 
 #[tauri::command]
@@ -2270,7 +2412,7 @@ pub fn get_version_history(
     asset_folder: Option<String>,
     limit: Option<usize>,
 ) -> Result<Vec<VersionRecord>, String> {
-    let document = validate_document_path(&document_path)?;
+    let document = validate_version_target(&document_path, asset_folder.as_deref())?;
     let context = repository_context(&document, asset_folder.as_deref())?;
     history_for_context(&context, limit.unwrap_or(30))
 }
@@ -2281,7 +2423,7 @@ pub fn inspect_version_identity(
     document_path: String,
     asset_folder: Option<String>,
 ) -> Result<VersionAuthorIdentity, String> {
-    let document = validate_document_path(&document_path)?;
+    let document = validate_version_target(&document_path, asset_folder.as_deref())?;
     repository_context(&document, asset_folder.as_deref())?;
     Ok(VersionAuthorIdentity { nickname: read_nickname_profile(&nickname_profile_path(&app)?)?.map(|profile| profile.nickname) })
 }
@@ -2293,7 +2435,7 @@ pub fn configure_version_identity(
     asset_folder: Option<String>,
     nickname: String,
 ) -> Result<VersionAuthorIdentity, String> {
-    let document = validate_document_path(&document_path)?;
+    let document = validate_version_target(&document_path, asset_folder.as_deref())?;
     repository_context(&document, asset_folder.as_deref())?;
     let profile = save_nickname_profile(&nickname_profile_path(&app)?, &nickname)?;
     Ok(VersionAuthorIdentity { nickname: Some(profile.nickname) })
@@ -2362,6 +2504,36 @@ mod tests {
             .unwrap_or_else(|_| path.to_path_buf())
             .to_string_lossy()
             .replace('\\', "/")
+    }
+
+    #[test]
+    fn office_versions_are_literal_single_file_snapshots() {
+        let root = test_directory("office-versions");
+        let file = root.join("答辩 [1].pptx");
+        let other = root.join("答辩 1.pptx");
+        let lock = root.join("~$答辩 [1].pptx");
+        fs::write(&file, b"PK\0first").unwrap();
+        fs::write(&other, b"unrelated").unwrap();
+        fs::write(&lock, b"lock").unwrap();
+        let name = file.to_str().unwrap();
+        assert!(validate_document_path(name).is_err());
+        assert!(validate_version_target(name, Some("other")).is_err());
+        assert!(validate_version_target(lock.to_str().unwrap(), None).is_err());
+        assert!(init_version_repository(name.to_owned(), None).unwrap().is_repository);
+        assert!(git_output_in(&root, &["add", "--", "答辩 1.pptx"]).unwrap().status.success());
+        let profile = save_nickname_profile(&root.join("test-profile.json"), "Writer").unwrap();
+        for msg in ["first", "second"] {
+            fs::write(&file, format!("PK\0{msg}")).unwrap();
+            let path = validate_version_target(name, None).unwrap();
+            let ctx = repository_context(&path, None).unwrap();
+            create_version_with_identity(&ctx, msg, Some(&profile)).unwrap();
+        }
+        assert_eq!(get_version_history(name.into(), None, None).unwrap().len(), 2);
+        let tree = git_output_in(&root, &["ls-tree", "-z", "--name-only", "HEAD"]).unwrap();
+        assert_eq!(tree.stdout, "答辩 [1].pptx\0".as_bytes());
+        let staged = git_output_in(&root, &["diff", "--cached", "--name-only", "-z"]).unwrap();
+        assert_eq!(staged.stdout, "答辩 1.pptx\0".as_bytes());
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

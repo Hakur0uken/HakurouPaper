@@ -31,7 +31,7 @@ export type FeatureWorkspaceProps = {
   onShowRevisionChangesChange: (enabled: boolean) => void;
   onVersionStateChanged: () => void;
   selectedVersionId: string | null;
-  onOpenVersionDiff: (change: VersionChange) => void;
+  onOpenVersionDiff: (change?: VersionChange) => void;
   onOpenVersionHistoryComparison: (version: VersionRecord) => void;
 };
 

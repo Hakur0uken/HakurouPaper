@@ -347,9 +347,10 @@ export interface WindowService {
   openDocument(path: string): Promise<void>;
   minimize(): Promise<void>;
   toggleMaximize(): Promise<void>;
+  hideToTray(): Promise<boolean>;
   requestClose(): Promise<void>;
   startDragging(): Promise<void>;
-  onCloseRequested(listener: () => void): Promise<() => void>;
+  onCloseRequested(listener: (exit: boolean) => void): Promise<() => void>;
 }
 
 export interface LinkService {

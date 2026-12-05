@@ -14,16 +14,22 @@ export const tauriWindow: WindowService = {
     if (await appWindow.isMaximized()) await appWindow.unmaximize();
     else await appWindow.maximize();
   },
+  hideToTray() {
+    return invoke<boolean>("hide_to_tray");
+  },
   requestClose() {
     return invoke("close_application");
   },
   startDragging() {
     return getCurrentWindow().startDragging();
   },
-  onCloseRequested(listener) {
-    return getCurrentWindow().onCloseRequested((event) => {
+  async onCloseRequested(listener) {
+    const win = getCurrentWindow();
+    const offClose = await win.onCloseRequested((event) => {
       event.preventDefault();
-      listener();
+      listener(false);
     });
+    const offExit = await win.listen("paper-exit-requested", () => listener(true)).catch(() => undefined);
+    return () => { offClose(); offExit?.(); };
   },
 };

@@ -28,6 +28,15 @@ mod remote_git;
 mod remote_merge;
 mod mathtype;
 mod open_requests;
+#[cfg(windows)]
+mod tray;
+#[cfg(all(windows, feature = "wps-panel"))]
+mod office;
+#[cfg(all(windows, feature = "wps-panel"))]
+mod wps_reader;
+
+#[cfg(all(windows, feature = "wps-panel"))]
+mod lineage;
 mod pandoc;
 mod word_template_poc;
 
@@ -258,6 +267,14 @@ fn write_markdown(path: String, content: String, expected_content: Option<String
         if current != expected { return Err("磁盘文稿又有变化，未覆盖。请重新检查或合并后保存。".into()); }
     }
     atomic_write(path, content.as_bytes()).map_err(|error| format!("无法保存文稿：{error}"))
+}
+
+#[tauri::command]
+fn hide_to_tray(_app: tauri::AppHandle) -> bool {
+    #[cfg(windows)]
+    return tray::hide(&_app);
+    #[cfg(not(windows))]
+    false
 }
 
 #[tauri::command]
@@ -934,6 +951,16 @@ mod tests {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let independent = open_requests::independent_window();
+    let mut context = tauri::generate_context!();
+    #[cfg(windows)]
+    let background = open_requests::wps_background(std::env::args_os());
+    #[cfg(windows)]
+    if background {
+        if let Some(main) = context.config_mut().app.windows.iter_mut().find(|w| w.label == "main") {
+            main.visible = false;
+            main.focus = false;
+        }
+    }
     let builder = tauri::Builder::default()
         .manage(open_requests::OpenRequests::from_process());
     #[cfg(desktop)]
@@ -941,7 +968,12 @@ pub fn run() {
         builder
     } else {
         builder.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            #[cfg(windows)]
+            if open_requests::wps_background(&args) { return; }
             open_requests::enqueue(app, args.into_iter().skip(1), Path::new(&cwd));
+            #[cfg(windows)]
+            tray::show(app);
+            #[cfg(not(windows))]
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.show();
                 let _ = window.unminimize();
@@ -958,7 +990,17 @@ pub fn run() {
         .manage(agent::AgentState::default())
         .setup(move |app| {
             if !independent {
+                #[cfg(windows)]
+                {
+                    if let Err(error) = tray::install(app.handle()) { eprintln!("Tray unavailable: {error}"); }
+                    if background && !tray::hide(app.handle()) {
+                        // Never leave a process that the user cannot reach or quit.
+                        tray::show(app.handle());
+                    }
+                }
                 if let Err(error) = agent::start(app.handle()) { eprintln!("Local agent bridge unavailable: {error}"); }
+                #[cfg(all(windows, feature = "wps-panel"))]
+                if let Err(error) = wps_reader::start(app.handle()) { eprintln!("WPS history unavailable: {error}"); }
             }
             Ok(())
         })
@@ -1010,8 +1052,9 @@ pub fn run() {
             pandoc::export_docx,
             word_template_poc::inspect_word_template,
             word_template_poc::export_word_template_poc,
+            hide_to_tray,
             close_application
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running tauri application");
 }

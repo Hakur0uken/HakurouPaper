@@ -1,3 +1,5 @@
+@import "./versionControls.css";
+
 .version-nickname-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .version-nickname-summary strong { font-size: 13px; overflow-wrap: anywhere; min-width: 0; }
 .version-nickname-summary button { flex-shrink: 0; border: 1px solid var(--line, #deded8); background: transparent; color: inherit; padding: 5px 8px; font: inherit; font-size: 11px; cursor: pointer; }
@@ -6,3 +8,14 @@
 .revision-authorship time { color: #858078; }
 .rendered-revision-block > .revision-authorship { display: flex; justify-content: flex-end; margin-bottom: 7px; }
 .rendered-revision-meta > .revision-authorship { margin-left: 4px; }
+.version-control-workspace [hidden] { display: none !important; }
+.version-control-workspace .version-tools { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:12px 0 0; }
+.version-tools .version-change-visibility { margin:0; }
+.version-control-workspace .version-history-card,.version-control-workspace .version-change-card { margin-top:12px; }
+.version-control-workspace { container-type:inline-size; }
+@container (max-width: 255px) {
+  .version-control-workspace .version-tabs { gap:2px; }
+  .version-control-workspace .version-tabs button[aria-pressed] { min-width:42px; padding-inline:5px; }
+  .version-control-workspace .version-tabs .version-action { padding-inline:3px; }
+}
+.rendered-revision-toolbar .rendered-revision-actions { flex-wrap:wrap; }

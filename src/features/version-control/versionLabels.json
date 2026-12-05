@@ -1,0 +1,44 @@
+{
+  "zh": {
+    "tabs": {
+      "history": "历史",
+      "sync": "同步"
+    },
+    "changes": "只看修改",
+    "back": "返回历史",
+    "review": "查看对比",
+    "full": "完整对比",
+    "previous": "上一处",
+    "next": "下一处",
+    "sync": "远程同步",
+    "fetch": "检查更新",
+    "pull": "更新工作目录",
+    "push": "上传版本",
+    "create": "创建版本",
+    "description": "版本说明",
+    "nickname": "昵称",
+    "history": "版本历史",
+    "compare": "版本对比"
+  },
+  "en": {
+    "tabs": {
+      "history": "History",
+      "sync": "Sync"
+    },
+    "changes": "Changes only",
+    "back": "Back to history",
+    "review": "Compare",
+    "full": "Full comparison",
+    "previous": "Previous",
+    "next": "Next",
+    "sync": "Remote sync",
+    "fetch": "Check for updates",
+    "pull": "Update working directory",
+    "push": "Upload versions",
+    "create": "Create Version",
+    "description": "Version description",
+    "nickname": "Nickname",
+    "history": "Version History",
+    "compare": "Compare versions"
+  }
+}

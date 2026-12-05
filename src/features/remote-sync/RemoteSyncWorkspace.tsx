@@ -9,12 +9,9 @@ import "./remoteSync.css";
 type RemoteSyncProps = FeatureWorkspaceProps & {
   changesReady: boolean;
   hasDocumentChanges: boolean;
-  canCreateVersion: boolean;
-  onCreateVersion: () => Promise<boolean>;
-  versionDescription: string;
 };
 
-export function RemoteSyncWorkspace({ document, text, repositoryBusy, runRepositoryOperation, hasUnsavedDocuments, onDiskDocumentsChanged, onVersionStateChanged, changesReady, hasDocumentChanges, canCreateVersion, onCreateVersion, versionDescription }: RemoteSyncProps) {
+export function RemoteSyncWorkspace({ document, text, repositoryBusy, runRepositoryOperation, hasUnsavedDocuments, onDiskDocumentsChanged, onVersionStateChanged, changesReady, hasDocumentChanges }: RemoteSyncProps) {
   const t = text.remoteSync;
   const [repository, setRepository] = useState<RemoteRepository | null>(null);
   const [accounts, setAccounts] = useState<GitAccountStatus>({ accounts: [], credentialStorageAvailable: false });
@@ -69,7 +66,7 @@ export function RemoteSyncWorkspace({ document, text, repositoryBusy, runReposit
   }, [refreshAccounts]);
 
   useEffect(() => { if (mergeReviewRef.current) void platform.remoteGit.discardMerge(mergeReviewRef.current.id).catch(console.warn); setMergeReview(null); setRepository(null); setConfirmPush(null); setError(null); setMessage(null); setAdding(false); setName("origin"); setUrl(""); void refresh(); }, [document.path, refresh]);
-  useEffect(() => { setConfirmPush(null); }, [versionDescription]);
+  useEffect(() => { setConfirmPush(null); }, [document.headRevisionEpoch, document.workingTreeEpoch, hasDocumentChanges]);
   useEffect(() => { void refresh(); }, [document.headRevisionEpoch, document.workingTreeEpoch, refresh]);
 
   const perform = useCallback(async (operation: string, work: () => Promise<void>) => {
@@ -104,7 +101,7 @@ export function RemoteSyncWorkspace({ document, text, repositoryBusy, runReposit
     const target = confirmPush;
     void perform("push", async () => {
       try {
-        const result = await uploadVersion(platform.remoteGit, path, target, onCreateVersion, t);
+        const result = await uploadVersion(platform.remoteGit, path, target, async () => false, t);
         if (result && mounted.current && activePath.current === path) { setRepository(result); setMessage("pushed"); }
       } finally {
         onVersionStateChanged();
@@ -146,7 +143,7 @@ export function RemoteSyncWorkspace({ document, text, repositoryBusy, runReposit
   const remoteAccounts = accounts.accounts.filter((account) => usesHttps && account.host === remote?.host);
   const working = Boolean(busy || repositoryBusy);
   const disabled = Boolean(working || !remote || !repository?.branch || !repository.hasCommits || remote.accountIssue);
-  const uploadDisabled = Boolean(working || !changesReady || !remote || !repository?.branch || remote.accountIssue || (hasDocumentChanges ? !canCreateVersion : !repository.hasCommits));
+  const uploadDisabled = Boolean(working || !changesReady || !remote || !repository?.branch || remote.accountIssue || !repository.hasCommits);
   const diverged = Boolean(remote?.ahead && remote.behind);
 
   return <section className="version-control-card remote-sync-workspace">
@@ -166,13 +163,13 @@ export function RemoteSyncWorkspace({ document, text, repositoryBusy, runReposit
           {!repository.hasCommits && <p>{t.noCommits}</p>}
           {diverged && <p className="remote-notice">{t.divergent}</p>}
           <div className="remote-actions">
-            <button type="button" className="is-primary" disabled={uploadDisabled || diverged} onClick={() => setConfirmPush({ repository, remote, createVersion: hasDocumentChanges })}>{busy === "push" ? t.pushing : hasDocumentChanges ? t.createAndPush : t.push}</button>
             <button type="button" disabled={disabled} onClick={() => synchronize("fetch")}>{busy === "fetch" ? t.fetching : t.fetch}</button>
             <button type="button" disabled={working || !repository.branch || !repository.hasCommits || remote.behind === null} onClick={compareRemote}>{busy === "compare" ? t.busy : t.merge.open}</button>
             <button type="button" title={hasUnsavedDocuments ? t.unsaved : repository.dirty ? t.dirty : t.pull} disabled={disabled || hasUnsavedDocuments || repository.dirty || diverged} onClick={() => synchronize("pull")}>{busy === "pull" ? t.pulling : t.pull}</button>
+            <button type="button" className="is-primary" disabled={uploadDisabled || diverged} onClick={() => setConfirmPush({ repository, remote, createVersion: false })}>{busy === "push" ? t.pushing : t.push}</button>
           </div>
-          {hasDocumentChanges && <p>{t.createAndPushHelp}</p>}
-          {confirmPush && <div className="remote-confirm" role="group" aria-label={t.confirmPush}><p>{confirmPush.remote.pushUrl}<br />{confirmPush.repository.branch} → {confirmPush.remote.targetBranch}</p>{confirmPush.createVersion && <p>{versionDescription}</p>}<p className="remote-scope">{t.scope}</p><button type="button" disabled={working} onClick={upload}>{confirmPush.createVersion ? t.confirmCreateAndPush : t.confirmPush}</button><button type="button" onClick={() => setConfirmPush(null)}>{t.cancel}</button></div>}
+          {hasDocumentChanges && <p>{t.scope}</p>}
+          {confirmPush && <div className="remote-confirm" role="group" aria-label={t.confirmPush}><p>{confirmPush.remote.pushUrl}<br />{confirmPush.repository.branch} → {confirmPush.remote.targetBranch}</p><p className="remote-scope">{t.scope}</p><button type="button" disabled={uploadDisabled || diverged} onClick={upload}>{t.confirmPush}</button><button type="button" disabled={working} onClick={() => setConfirmPush(null)}>{t.cancel}</button></div>}
           <details className="remote-repository-settings">
             <summary>{t.settings}</summary>
             <p className="remote-path">{repository.repositoryRoot}</p>

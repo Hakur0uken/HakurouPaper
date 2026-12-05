@@ -1,7 +1,8 @@
 import { remoteMergeZh, remoteMergeEn } from "./mergeText";
+import versionLabels from "../version-control/versionLabels.json";
 export const remoteSyncZh = {
   merge: remoteMergeZh,
-  title: "远程协作",
+  title: versionLabels.zh.sync,
   description: "连接已有仓库，与合作者交接版本。",
   experimental: "试验中 · 待实际账号验收",
   gettingStarted: "先在 GitHub / Gitee 网站创建仓库并邀请成员。可用 git clone 下载仓库，再打开其中的文稿；软件会自动识别仓库信息。",
@@ -16,9 +17,9 @@ export const remoteSyncZh = {
   remoteUrl: "仓库地址",
   connect: "连接仓库",
   addHelp: "填写网站提供的 HTTPS 或 SSH 克隆地址。已有连接不会被覆盖。",
-  fetch: "检查更新",
-  pull: "更新工作目录",
-  push: "上传版本",
+  fetch: versionLabels.zh.fetch,
+  pull: versionLabels.zh.pull,
+  push: versionLabels.zh.push,
   createAndPush: "创建版本并上传",
   createAndPushHelp: "填写上方的版本说明，即可保存当前文稿、创建版本并上传。",
   confirmCreateAndPush: "确认创建版本并上传",
