@@ -2,13 +2,27 @@
 
 适用于 Windows 桌面版 WPS 文字和演示。请使用 **Paper 0.10.0-beta.1** 和 **插件 0.2.9**。首次配对需要先运行 Paper，之后点击 **Hakurou** 下的版本功能即可按需启动。日常编辑和播放仍在 WPS 完成。
 
-**拿到 Windows 便携测试包时**，先完整解压到固定的本机目录。用含 `HakurouPaper.exe` 的目录作为下文的根目录。包内已附安装脚本和界面资源，无需编译 Paper。仍需安装 Git、Node.js 和 npm，并在首次安装插件时联网获取依赖。测试方法见[试用清单](../../guides/beta-testing.md)。
+## 从 GitHub 下载便携包
+
+安装 WPS 插件请选 [v0.10.0-beta.1 预发布版](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.0-beta.1) 的 **[HakurouPaper-0.10.0-beta.1-Windows-x64.zip](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.0-beta.1/HakurouPaper-0.10.0-beta.1-Windows-x64.zip)**。GitHub 自动生成的 Source code 压缩包只含源码。便携包已附主程序、安装脚本和界面资源，无需编译。安装插件仍需 Git、Node.js、npm 和联网获取依赖。
+
+先核对下载文件的 SHA-256。以下命令在 ZIP 所在目录运行。
+
+```powershell
+$zip = '.\HakurouPaper-0.10.0-beta.1-Windows-x64.zip'
+$expected = 'd26bc741c47160b698eea499e3d37c2d2b34c1dda9166cd317118b5a317ceb20'
+if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256 -ErrorAction Stop).Hash -ne $expected) {
+  throw '下载文件校验失败，请停止安装并核对来源'
+}
+```
+
+完整解压到固定的本机目录，避免覆盖已有安装。下文以含 `HakurouPaper.exe` 的目录为根目录。安装后请保留这个路径。已有配套程序时可直接检查版本和环境。[试用清单](../../guides/beta-testing.md)
 
 ## 复制给 AI
 
-> 请阅读 HakurouPaper 仓库根目录的 README 和 `tests/wps-panel/INSTALL.md`，在我的 Windows 电脑上安装并验证 WPS 文字和演示的 Paper 版本侧栏。先确认当前分支包含试用源码，优先使用我提供的匹配试用程序。缺少构建环境时先说明可选方案。安全提示由我核对。请保留已有文档、Git 设置和 AI 配置。安装后分别报告文字和演示的登记、下载和实际打开结果。
+> 请按 https://github.com/Hakur0uken/HakurouPaper 的安装指南下载并校验 Windows x64 预发布版便携包，完整解压后用包内的程序和脚本安装 WPS 文字及演示插件。安全提示由我核对。请保留已有文档、Git 设置和 AI 配置。用临时文稿验证两个插件并分别报告结果，无需上传。
 
-给 AI 的仓库链接应指向**包含本指南和插件源码的分支或提交**。只读网页的 AI 可以解释步骤，实际安装需要能在本机运行命令的 AI。仅安装侧栏不需要安装 AI Skill。
+实际安装需要能在本机运行命令的 AI。仅安装侧栏无需额外安装 AI Skill。
 
 ## 1. 先核对版本和环境
 
@@ -122,7 +136,7 @@ foreach ($name in 'HakurouPaperWriter','HakurouPaperSlides') {
 
 1. 两项均应显示 `offline` 和 `0.2.9`。若提示超时，先检查已有 WPS 提示及当前状态。确认上次脚本已退出后再运行安装命令。
 2. **下载**。`MissingFiles` 两行都应为空。若登记后缺文件，等安装脚本结束，再运行 `node .\tests\wps-panel\resume-download.cjs`。它会在原地址恢复本机离线包下载 8 分钟。期间正常启动对应 WPS 组件。若找不到本机安装包，不要从其他电脑复制。
-3. **实际使用**。分别在 WPS 打开独立测试库里的 DOCX 和 PPTX，核对 Hakurou 选项卡、三组图标、侧栏文件名与保存状态。对照 `git log -24 -- 文件名` 检查版本历史。选两个已提交版本，切换两种模式，确认未改段落或页面只在完整模式出现。再用「当前已保存稿」检查未提交的已保存修改。不要改用户论文或直接向真实远程上传。
+3. **实际使用**。分别在 WPS 打开独立测试库里的 DOCX 和 PPTX，核对 Hakurou 选项卡、三组图标、侧栏文件名与保存状态。对照 `git log -24 -- 文件名` 检查版本历史。选两个已提交版本，切换两种模式，确认未改段落或页面只在完整模式出现。再用「当前已保存稿」检查未提交的已保存修改。不要改动用户的正式文件或向真实远程仓库上传。
 4. **版本管理**。手动点击「创建版本」只提交当前已保存文件，成功后直接回到历史。AI 工具代为创建仍需确认。点击「检查更新」只下载远程记录，可先对比，再选择「更新工作目录」。确认窗口出现后关闭目标文档并确认应用。仅支持干净工作区中只改这一份文档的快进更新。上传会发送整个分支的已提交历史，可能包含其他文件，须核对地址和分支并单独确认。
 5. **重复页**。在独立测试演示中复制第 13 页并保存。「只看修改」应直接显示新增页，「完整对比」应保留当前位置并列出所有页。创建本地版本后再次进入对比，若当前稿与最新版本完全相同，应自动比较上一版。
 

@@ -6,13 +6,13 @@
 
 ## 第一次打开
 
-- **收到便携包**。把整个 ZIP 解压到一个准备长期保留的本地文件夹。核对来源后启动 `HakurouPaper.exe`。Windows 需要 WebView2，版本管理需要 Git。这个小包没有附带 Pandoc，导出 Word 时需要另行安装。
-- **只有仓库链接**。请按[安装指南](../tests/wps-panel/INSTALL.md)准备匹配的 Windows 程序。稳定版 0.9.1 不含 WPS 版本服务。
+- **下载便携包**。从 [GitHub 预发布版](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.0-beta.1) 下载 Windows x64 ZIP，按[安装指南](../tests/wps-panel/INSTALL.md)核对 SHA-256，完整解压到固定的本地文件夹，再启动 `HakurouPaper.exe`。稳定版 0.9.1 不含 WPS 版本服务。
+- **检查运行环境**。Windows 需要 WebView2，版本管理需要 Git。便携包未附带 Pandoc，导出 Word 时需要另行安装。
 - **只写 Markdown**。打开 Paper 就能开始，无需安装 WPS 插件。要测试 WPS，请再完成下方配对。
 
 ### 把这段话发给能在你电脑上运行命令的 AI
 
-> 请在我解压的 HakurouPaper 测试包目录中阅读 `tests/wps-panel/INSTALL.md`，使用同目录下的便携主程序为 WPS 文字和演示安装插件。请先核对程序版本，别改我的全局 Git 配置。安全提示留给我确认。用独立的临时文稿检查两个插件是否都能打开、创建版本和对比，不要上传。
+> 请按 https://github.com/Hakur0uken/HakurouPaper 的安装指南下载并校验 Windows 预发布版，使用便携包中的程序和脚本为 WPS 文字和演示安装插件。请保留我的全局 Git 配置，安全提示由我确认。用独立的临时文稿检查两个插件是否都能打开、创建版本和对比，不要上传。
 
 需要 Windows 桌面版 WPS、Edge、Node.js 和 npm。安装时需要联网下载依赖。插件与这台电脑及程序路径配对，安装后请保留程序位置。配对完成后，在 WPS 里点 **Hakurou → 版本历史** 即可按需启动后台服务。
 
@@ -30,7 +30,7 @@
 
 ## 发现问题
 
-把下面几行发给提供测试包的人，或在 [GitHub Issues](https://github.com/Hakur0uken/HakurouPaper/issues/new) 反馈。先遮住文稿内容、文件路径和账号信息。请勿上传真实论文、配对文件、密钥或生成的插件包。
+可在 [GitHub Issues](https://github.com/Hakur0uken/HakurouPaper/issues/new) 按以下格式反馈。先遮住文档内容、文件路径和账号信息。请勿上传私人文档、配对文件、密钥或生成的插件包。
 
 ```text
 环境：Windows 版本 / Paper 版本 / WPS 版本（如有）

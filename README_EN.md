@@ -1,10 +1,21 @@
 # HakurouPaper
 
-[中文](README.md) · [Windows stable release](https://github.com/Hakur0uken/HakurouPaper/releases/latest) · [Try the WPS add-ins](tests/wps-panel/INSTALL.md) · [Report an issue](https://github.com/Hakur0uken/HakurouPaper/issues/new)
+[中文](README.md) · [Windows stable release](https://github.com/Hakur0uken/HakurouPaper/releases/latest) · [Pre-release with WPS add-ins](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.0-beta.1) · [Report an issue](https://github.com/Hakur0uken/HakurouPaper/issues/new)
 
-**Write Markdown in Paper. Edit Word documents and slides in WPS. Review what you, a coauthor, or an AI changed before you send the next draft.**
+HakurouPaper is a local-first document editor and version manager. Write Markdown in Paper or keep editing Word documents and presentations in WPS. Compare versions to see what changed.
 
-HakurouPaper is a local-first writing and version history tool. Start with a Markdown manuscript or open an existing DOCX or PPTX in WPS. Your files stay on your computer. Git keeps the history, and local use requires no hosting account.
+Your files keep their original format. Local Git history lets you record a version before a change, review the result and recover an earlier copy. No account is required for local use.
+
+## Download and install
+
+- **WPS Writer or Presentation** — [Download the Windows x64 portable ZIP (0.10.0-beta.1, 7.7 MiB)](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.0-beta.1/HakurouPaper-0.10.0-beta.1-Windows-x64.zip). It includes Paper and the installation files for both 0.2.9 add-ins. Extract everything to a permanent folder, then follow the [pairing guide in Chinese](tests/wps-panel/INSTALL.md). No compilation is needed.
+- **Markdown only** — [Download the stable Windows release](https://github.com/Hakur0uken/HakurouPaper/releases/latest). Version 0.9.1 supports Markdown and Word export but does not include the WPS service.
+
+If you use an AI that can run commands on your computer, you can give it this request.
+
+> Follow the installation guide linked from https://github.com/Hakur0uken/HakurouPaper to download and verify the Windows pre-release, then install Paper and both WPS add-ins. Let me review security prompts. Test version creation, comparison and recovery on temporary documents in Writer and Presentation. Keep all files local.
+
+## Compare versions by file type
 
 | File | Where to work | What you can review |
 | --- | --- | --- |
@@ -12,11 +23,9 @@ HakurouPaper is a local-first writing and version history tool. Start with a Mar
 | Word document (DOCX) | WPS Writer → Hakurou | Find added or deleted paragraphs and see exactly which words or numbers changed. |
 | Presentation (PPTX) | WPS Presentation → Hakurou | Review added, removed or reordered slides and compare text, object positions and sizes on the same slide. |
 
-> **Windows beta 0.10.0-beta.1** pairs with the **0.2.9** WPS add-ins. The **0.9.1** stable installer supports Markdown and Word export but lacks the WPS service. To try the add-ins, use the matching beta executable or build from this repository. The add-ins target WPS desktop for Windows.
-
 ## Review edits in WPS
 
-A coauthor changed the sample size from 12 to 18, added a paragraph about treatment groups and removed an old note. **Changes only** shows those edits together. **Full comparison** puts the surrounding paragraphs back.
+In this example, 12 changed to 18, one paragraph was added and another was removed. **Changes only** shows those edits together. **Full comparison** puts the surrounding paragraphs back.
 
 ![WPS Writer highlights the changed sample size, a new paragraph and a deleted note](.github/images/wps-writer-changes.png)
 
@@ -29,11 +38,7 @@ For presentations, choose a changed slide to see before-and-after markers. If Pa
 
 </details>
 
-### Try it on a local copy
-
-Follow the [installation guide in Chinese](tests/wps-panel/INSTALL.md), or give the following request to an AI that can run commands on your computer.
-
-> Follow https://github.com/Hakur0uken/HakurouPaper/blob/main/tests/wps-panel/INSTALL.md to install the Hakurou add-ins for WPS Writer and Presentation. Use my matching beta executable if available. Tell me if build tools are missing and let me review security prompts. Verify version creation, comparison and restoring a copy with temporary DOCX and PPTX files. Leave my documents untouched and keep all tests local.
+### Create and recover a version
 
 1. Save a sample file in a fresh folder. Open **Hakurou → 版本历史** in WPS. Enable local Git history and choose a nickname if prompted.
 2. Click **＋ 创建版本** and call it “First draft”. Change a number or duplicate a slide, then press `Ctrl+S`.
@@ -45,18 +50,18 @@ DOCX comparison covers body paragraphs. It can miss images, comments and changes
 
 ## Write Markdown in Paper
 
-Type or paste into the visual editor. Press `Ctrl+Shift+M` to switch between the document and its source with a shared undo history. A resource folder beside the manuscript holds images and display settings. The Markdown remains usable in other editors. See **Help → Open Welcome Example** for a sample manuscript.
+Type or paste into the visual editor. Press `Ctrl+Shift+M` to switch between the document and its source with a shared undo history. A resource folder beside the document holds images and display settings. The Markdown remains usable in other editors. See **Help → Open Welcome Example** for a sample document.
 
 ![The visual Markdown editor in Paper](.github/images/workspace.png)
 
 - **Review as you write.** Show changes against a recorded version, including unsaved edits in the current draft.
-- **Share a manuscript.** Export editable Word documents with reference styles, native equations, tables and PowerPoint EMF graphics. Source builds and the lightweight beta package require a separate Pandoc installation for export. You can also share Markdown with its assets.
+- **Share a document.** Export editable Word documents with reference styles, native equations, tables and PowerPoint EMF graphics. Source builds and the lightweight beta package require a separate Pandoc installation for export. You can also share Markdown with its assets.
 - **Continue in Word.** Open the exported DOCX in WPS and track its versions separately. Editing the DOCX does not update the Markdown automatically.
 
 <details>
 <summary>See revision markers, rendered comparisons, source diffs and Word export</summary>
 
-![Revision markers beside the manuscript](.github/images/revision-markers.png)
+![Revision markers beside the document](.github/images/revision-markers.png)
 ![Comparison with equations and images](.github/images/rendered-revision-preview.png)
 ![Line-by-line Markdown diff](.github/images/advanced-diff.png)
 ![Word export](.github/images/word-delivery.png)
@@ -70,7 +75,7 @@ Paper and both add-ins share two views, **History** and **Sync**. Saving a file,
 | Action | Scope |
 | --- | --- |
 | Save | Write the current document. WPS comparisons read saved files. WPS manages its own cloud saving. |
-| Create version | Record the Markdown manuscript and associated assets, or one saved Office file, in local Git. Unchanged files do not create duplicate versions. |
+| Create version | Record the Markdown document and associated assets, or one saved Office file, in local Git. Unchanged files do not create duplicate versions. |
 | Sync → Upload | After confirmation, send the committed history of the current branch, which may include other documents. |
 | Sync → Check for updates | Fetch remote history for review before deciding whether to update local files. |
 
@@ -86,7 +91,7 @@ The editor and version tools work independently of an AI. For assisted workflows
 | --- | --- |
 | Shorten a paragraph in an unsaved Markdown draft | [Local CLI](guides/live-collaboration.md) for live, undoable edits |
 | Check the history of a presentation or create a local version | [Hakurou Paper Skill](skills/hakurou-paper/SKILL.md) for native document access and history by file path. Creating a version through AI requires local confirmation. See [setup](tests/wps-panel/INSTALL.md#可选的-ai-协同和移除). |
-| Populate a university Word template | [Word template export Skill](skills/hakurou-word-template-export/SKILL.md) for mapping and validation. MathType conversion requires Word and the corresponding local components. |
+| Export a document using a custom Word template | [Word template export Skill](skills/hakurou-word-template-export/SKILL.md) for mapping and validation. MathType conversion requires Word and the corresponding local components. |
 
 ## Testing and development
 

@@ -1,22 +1,31 @@
 # HakurouPaper
 
-[English](README_EN.md) · [Windows 稳定版](https://github.com/Hakur0uken/HakurouPaper/releases/latest) · [试用 WPS 插件](tests/wps-panel/INSTALL.md) · [反馈问题](https://github.com/Hakur0uken/HakurouPaper/issues/new)
+[English](README_EN.md) · [Windows 稳定版](https://github.com/Hakur0uken/HakurouPaper/releases/latest) · [含 WPS 插件的预发布版](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.0-beta.1) · [反馈问题](https://github.com/Hakur0uken/HakurouPaper/issues/new)
 
-**在 Paper 写 Markdown，在 WPS 改 Word 和 PPT。每次交稿前，看看自己、同学或 AI 改了什么。**
+HakurouPaper 是一款本地优先的文档编辑和版本管理工具。你可以在 Paper 里写 Markdown，也可以继续在 WPS 里编辑 Word 文档和 PPT，随时查看两个版本之间改了什么。
 
-HakurouPaper 是一款本地优先的写作和版本管理工具。你可以从一篇 Markdown 草稿开始，也可以直接打开老师发来的 DOCX 或答辩用的 PPTX。原文件留在自己的电脑上，版本由 Git 记录。只在本机使用时，无需注册托管账号。
+文件保留原有格式，版本历史由本机 Git 管理。你可以在一次修改前留下版本，改完再对比，或者把旧版恢复为副本。只在本机使用时无需注册账号。
+
+## 下载与安装
+
+- **使用 WPS 文字或演示**　[下载 Windows x64 便携包（0.10.0-beta.1，7.7 MiB）](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.0-beta.1/HakurouPaper-0.10.0-beta.1-Windows-x64.zip)。包内含 Paper 和两个 0.2.9 插件的安装文件。完整解压到固定目录，再按[安装指南](tests/wps-panel/INSTALL.md)在本机配对，无需编译。
+- **只使用 Markdown 编辑器**　[下载 Windows 稳定版](https://github.com/Hakur0uken/HakurouPaper/releases/latest)。0.9.1 支持编辑 Markdown 和导出 Word，不含 WPS 版本服务。
+
+如果你的 AI 能在本机运行命令，把下面这句话发给它即可。
+
+> 请按 https://github.com/Hakur0uken/HakurouPaper 首页的安装指南，下载并校验 Windows 预发布版，安装 Paper 和 WPS 文字、演示插件。安全提示由我确认。请用临时文档验证两个插件能否创建版本、对比和恢复副本，不要上传文件。
+
+## 按文件类型查看修改
 
 | 手头的文稿 | 在哪里操作 | 可以看见什么 |
 | --- | --- | --- |
-| Markdown 论文 | Paper 桌面编辑器 | 当前草稿和历史版本的差异，保留公式、图片和排版，也可逐行查看源码 |
+| Markdown 文档 | Paper 桌面编辑器 | 当前草稿和历史版本的差异，保留公式、图片和排版，也可逐行查看源码 |
 | Word 文稿（DOCX） | WPS 文字 → Hakurou | 正文哪一段新增、删除，哪句话改了数字 |
 | 演示文稿（PPTX） | WPS 演示 → Hakurou | 哪一页新增、删除或移动，同页文字、对象位置和尺寸的前后变化 |
 
-> **Windows 测试版 0.10.0-beta.1** 搭配 WPS 文字和演示插件 **0.2.9**。稳定版 **0.9.1** 可以写 Markdown 和导出 Word，未包含 WPS 版本服务。试用插件请用配套测试程序或从本仓库构建。当前加载项适用于 Windows 桌面版 WPS。
-
 ## 在 WPS 里看改动
 
-比如，初稿中写了 12 个样本，修改稿改成 18 个，又加了一段实验分组说明。选「只看修改」就能把这两处改动和删掉的段落放在一起看。切到「完整对比」可以读上下文。
+下图中，数字从 12 改成了 18，另有一段新增、一段删除。「只看修改」把这三处变化放在一起。「完整对比」保留前后没改动的段落，方便核对上下文。
 
 ![WPS 文字对比示例，突出显示样本量从 12 改为 18、新增的分组说明和删除的备注](.github/images/wps-writer-changes.png)
 
@@ -29,11 +38,7 @@ HakurouPaper 是一款本地优先的写作和版本管理工具。你可以从�
 
 </details>
 
-### 安装与第一次试用
-
-有能在本机运行命令的 AI 时，可以把下面这段话发给它。也可以自己按[安装指南](tests/wps-panel/INSTALL.md)操作。
-
-> 请按 https://github.com/Hakur0uken/HakurouPaper/blob/main/tests/wps-panel/INSTALL.md 为我安装 WPS 文字和演示的 Hakurou 插件。优先使用我给的配套测试版，缺少构建环境时先告诉我。安全提示由我本人核对。请用临时 DOCX 和 PPTX 分别验证创建版本、对比和恢复副本，不要碰我的正式文稿或上传文件。
+### 创建和恢复第一个版本
 
 1. 在新文件夹里用 WPS 打开一份本地测试文稿，保存后点 **Hakurou → 版本历史**。首次使用按提示启用 Git 并设置昵称。
 2. 点 **＋ 创建版本**，写下「初稿」。改一个数字，或复制一页幻灯片，再按 `Ctrl+S`。
@@ -50,7 +55,7 @@ HakurouPaper 是一款本地优先的写作和版本管理工具。你可以从�
 ![Paper 的 Markdown 可视化编辑工作区](.github/images/workspace.png)
 
 - **边写边看变化**。创建版本后打开「显示版本修改」，查看当前草稿相对已记录版本的增删。未保存的文字也能参与比较。
-- **交给导师审阅**。导出可编辑的 Word，按需使用参考模板、原生公式、表格和 PowerPoint EMF 图元。源码版和精简测试包需自行配置 Pandoc。也可创建含 Markdown 和关联资源的分享包。
+- **导出与分享**。导出可编辑的 Word，按需使用参考模板、原生公式、表格和 PowerPoint EMF 图元。源码版和便携包需自行配置 Pandoc。也可创建含 Markdown 和关联资源的分享包。
 - **接着写 Word**。导出的 DOCX 可以直接在 WPS 中继续修改并单独记录版本。两份文件分别保存，Word 的修改不会自动写回 Markdown。
 
 <details>
@@ -86,7 +91,7 @@ Paper 和两个 WPS 插件都用 **历史** 和 **同步** 两个入口。保存
 | --- | --- |
 | “把当前草稿的第二段缩短，先别保存。” | [Paper 本机命令行](guides/live-collaboration.md) 可读写打开的 Markdown 草稿，修改可撤销。 |
 | “看看这份 PPT 最近改了什么，给保存稿创建一个版本。” | [Hakurou Paper Skill](skills/hakurou-paper/SKILL.md) 可用原文件路径查历史、连接已打开的原生文稿。AI 创建本地版本需本人确认。[配置说明](tests/wps-panel/INSTALL.md#可选的-ai-协同和移除) |
-| “按学院给的 Word 模板填入论文。” | [Word 模板导出 Skill](skills/hakurou-word-template-export/SKILL.md) 支持指定内容映射和导出校验。MathType 转换另需本机 Word 与相应组件。 |
+| “把这份文档按指定的 Word 模板导出。” | [Word 模板导出 Skill](skills/hakurou-word-template-export/SKILL.md) 支持指定内容映射和导出校验。MathType 转换另需本机 Word 与相应组件。 |
 
 ## 参与测试与开发
 
