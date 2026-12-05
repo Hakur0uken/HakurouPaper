@@ -14,12 +14,12 @@
 
 ## 签名与构建
 
-软件内嵌公钥，私钥保存在发布者本机。此工作区首次生成的私钥位于 E:/个人其他/Hakurou/.release-signing.local/updater.key；该目录由 Git 忽略。请单独备份此目录，不要把私钥、私钥内容或密码上传到仓库、Release 或聊天。后续版本必须沿用同一把密钥。
+软件内嵌公钥，私钥保存在发布者本机。下例使用仓库根目录下由 Git 忽略的 `.release-signing.local` 目录。请单独备份此目录，不要把私钥、私钥内容或密码上传到仓库、Release 或聊天。后续版本必须沿用同一把密钥。
 
 发布前同步 package.json、package-lock.json、src-tauri/Cargo.toml、src-tauri/Cargo.lock、src-tauri/tauri.conf.json 中的应用版本号，并准备 UTF-8 发布说明文件。执行：
 
 ```powershell
-npm run build:update -- --key 'E:/个人其他/Hakurou/.release-signing.local/updater.key' --notes-file 'release-notes.txt'
+npm run build:update -- --key './.release-signing.local/updater.key' --notes-file 'release-notes.txt'
 ```
 
 也可通过 TAURI_SIGNING_PRIVATE_KEY 或 TAURI_SIGNING_PRIVATE_KEY_PATH 提供密钥，通过 TAURI_SIGNING_PRIVATE_KEY_PASSWORD 提供密码。构建脚本不会打印私钥。普通开发使用 npm run tauri dev，无需设置签名密钥。

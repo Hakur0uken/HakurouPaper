@@ -1,110 +1,102 @@
 # HakurouPaper
 
-[English](README_EN.md)
+[English](README_EN.md) · [Windows 稳定版](https://github.com/Hakur0uken/HakurouPaper/releases/latest) · [试用 WPS 插件](tests/wps-panel/INSTALL.md) · [反馈问题](https://github.com/Hakur0uken/HakurouPaper/issues/new)
 
-**让 AI 像处理代码一样理解和修改文稿，让人像编辑 Word 一样自然写作。**
+**在 Paper 写 Markdown，在 WPS 改 Word 和 PPT。每次交稿前，看看自己、同学或 AI 改了什么。**
 
-HakurouPaper 是一个为 **人与 AI 共同写作** 而设计的本地优先学术写作空间。
+HakurouPaper 是一款本地优先的写作和版本管理工具。你可以从一篇 Markdown 草稿开始，也可以直接打开老师发来的 DOCX 或答辩用的 PPTX。原文件留在自己的电脑上，版本由 Git 记录。只在本机使用时，无需注册托管账号。
 
-底层是清晰、开放的 Markdown、结构化资源与 Git 版本历史；你面对的则是熟悉的可视化文档编辑体验。
+| 手头的文稿 | 在哪里操作 | 可以看见什么 |
+| --- | --- | --- |
+| Markdown 论文 | Paper 桌面编辑器 | 当前草稿和历史版本的差异，保留公式、图片和排版，也可逐行查看源码 |
+| Word 文稿（DOCX） | WPS 文字 → Hakurou | 正文哪一段新增、删除，哪句话改了数字 |
+| 演示文稿（PPTX） | WPS 演示 → Hakurou | 哪一页新增、删除或移动，同页文字、对象位置和尺寸的前后变化 |
 
-无需学习 Markdown，也无需先学会 Git。自己写、让 AI 起草或修改、检查变化、恢复版本，最后再交付为 Word。
+> **Windows 测试版 0.10.0-beta.1** 搭配 WPS 文字和演示插件 **0.2.9**。稳定版 **0.9.1** 可以写 Markdown 和导出 Word，未包含 WPS 版本服务。试用插件请用配套测试程序或从本仓库构建。当前加载项适用于 Windows 桌面版 WPS。
 
-[下载 Windows 版本](https://github.com/Hakur0uken/HakurouPaper/releases/latest) · [查看全部发布版本](https://github.com/Hakur0uken/HakurouPaper/releases)
+## 在 WPS 里看改动
 
----
+比如，初稿中写了 12 个样本，修改稿改成 18 个，又加了一段实验分组说明。选「只看修改」就能把这两处改动和删掉的段落放在一起看。切到「完整对比」可以读上下文。
 
+![WPS 文字对比示例，突出显示样本量从 12 改为 18、新增的分组说明和删除的备注](.github/images/wps-writer-changes.png)
 
-![HakurouPaper 主工作区：可视化文稿编辑](.github/images/workspace.png)
+演示文稿按页对照。复制一页、挪动图片或改动公式时，先从页码列表找到变化页，再看修改前后的位置标记。历史页无法生成静态预览时，面板会列出可识别的内容和对象变化。
 
-**0.9.1** 新建文稿后可直接输入或粘贴，欢迎提示会自动消失。完整示例在“帮助 → 打开欢迎示例”中。右键单击文件标签，可以保存、打开文件位置、复制文件路径、创建分享包、在独立窗口打开或关闭文稿。独立窗口保留原标签，两个窗口通过保存到磁盘的内容同步。版本历史会持续高亮正在比较的版本。
+<details>
+<summary>查看 PPT 对比示例，包括原图不可用时的内容摘录</summary>
 
-## 人和 AI，在同一个写作空间
+![WPS 演示对比示例，左侧列出修改、新增和删除的页，右侧列出文字和图片变化](.github/images/wps-slides-changes.png)
 
-AI 擅长处理结构化纯文本，程序员也早已有 Git 来查看修改、记录版本和随时撤回。
+</details>
 
-HakurouPaper 把这套能力带到普通文稿中：
+### 安装与第一次试用
 
-* **对人**：像普通文档软件一样直接编辑；
-* **对 AI**：底层始终是清晰、开放的 Markdown；
-* **对协作**：每次修改都可以被查看、比较和恢复。
+有能在本机运行命令的 AI 时，可以把下面这段话发给它。也可以自己按[安装指南](tests/wps-panel/INSTALL.md)操作。
 
+> 请按 https://github.com/Hakur0uken/HakurouPaper/blob/main/tests/wps-panel/INSTALL.md 为我安装 WPS 文字和演示的 Hakurou 插件。优先使用我给的配套测试版，缺少构建环境时先告诉我。安全提示由我本人核对。请用临时 DOCX 和 PPTX 分别验证创建版本、对比和恢复副本，不要碰我的正式文稿或上传文件。
 
-## 修改有迹可循
+1. 在新文件夹里用 WPS 打开一份本地测试文稿，保存后点 **Hakurou → 版本历史**。首次使用按提示启用 Git 并设置昵称。
+2. 点 **＋ 创建版本**，写下「初稿」。改一个数字，或复制一页幻灯片，再按 `Ctrl+S`。
+3. 在 **历史** 中点「初稿」与当前已保存稿对比，切换 **只看修改 / 完整对比**。想取回旧稿时点 **恢复为副本**，另存到指定文件夹，当前文件保持原样。
 
-创建一个版本后继续写作，新增、修改和删除的位置会直接显示在文稿中。
+配对后，点击 WPS 的版本功能会按需启动 Paper。Windows 主窗口关闭后会收进托盘。要停止服务，在托盘或「文件」菜单中选「退出 Hakurou Paper」。关闭窗口不会保存草稿。若 WPS 限制启动外部程序，手动打开 Paper 后刷新侧栏即可。
 
-查看修改时，正文仍然是正文，公式仍然是公式，图片仍然是图片。需要时，也可以进入高级模式查看精确的 Markdown Diff。
+**试用时请留意**，DOCX 目前按正文段落对齐，图片、批注和纯格式变化可能看不到。复杂组合、旋转和部分嵌入对象可能影响 PPTX 标记。对比结果用于定位改动，最终排版请在 WPS 中确认。[更多限制和测试方法](tests/wps-panel/README.md)
 
+## 在 Paper 里写 Markdown
 
-![HakurouPaper 修改标记](.github/images/revision-markers.png)
+直接输入或粘贴正文，用 `Ctrl+Shift+M` 在正文和源码间切换。两边共用撤销历史。图片和展示设置保存在文稿旁的资源目录，Markdown 可以继续用其他编辑器打开。初次体验可在「帮助 → 打开欢迎示例」查看完整示例。
 
-![HakurouPaper 排版后的版本比较](.github/images/rendered-revision-preview.png)
+![Paper 的 Markdown 可视化编辑工作区](.github/images/workspace.png)
 
-![HakurouPaper 高级 Markdown Diff](.github/images/advanced-diff.png)
+- **边写边看变化**。创建版本后打开「显示版本修改」，查看当前草稿相对已记录版本的增删。未保存的文字也能参与比较。
+- **交给导师审阅**。导出可编辑的 Word，按需使用参考模板、原生公式、表格和 PowerPoint EMF 图元。源码版和精简测试包需自行配置 Pandoc。也可创建含 Markdown 和关联资源的分享包。
+- **接着写 Word**。导出的 DOCX 可以直接在 WPS 中继续修改并单独记录版本。两份文件分别保存，Word 的修改不会自动写回 Markdown。
 
-> **Give documents the same AI collaboration safety net that code already has.**
+<details>
+<summary>查看修改标记、排版对比、源码差异和 Word 导出示例</summary>
 
-## 从写作到 Word 交付
+![正文旁的修改标记](.github/images/revision-markers.png)
+![带公式和图片的排版对比](.github/images/rendered-revision-preview.png)
+![逐行比较 Markdown 源码](.github/images/advanced-diff.png)
+![导出可编辑的 Word 文稿](.github/images/word-delivery.png)
 
-Markdown 是写作、AI 协作和版本管理的开放底层；当需要交付时，文稿可以继续以可编辑 Word 的形式流转。
+</details>
 
-Word 交付支持：
+## 保存、创建版本和同步
 
-* 按 HakurouPaper 当前样式导出可编辑 Word
-* 使用 Word 参考模板控制字体、标题和段落样式
-* Word 原生公式 / MathType 可编辑公式
-* 表格、本地图片与 PowerPoint EMF 矢量资源
-* 实验性的精确 Word 模板交付
+Paper 和两个 WPS 插件都用 **历史** 和 **同步** 两个入口。保存文件、创建版本、上传到远程是三个独立操作。
 
+| 操作 | 范围 |
+| --- | --- |
+| 保存 | 写入当前文件。WPS 的版本对比读取已保存稿，云端自动保存由原软件管理。 |
+| ＋ 创建版本 | 在本机用 Git 记录当前 Markdown 及关联资源，或一份已保存的 Office 文件。未改动时不会重复创建。 |
+| 同步 → 上传版本 | 确认后发送当前分支的已提交历史，可能包含同一仓库里的其他文稿。 |
+| 同步 → 检查更新 | 先获取远程记录，再对比并决定是否更新工作目录。 |
 
-![HakurouPaper Word 文稿交付](.github/images/word-delivery.png)
+本地 Git 历史独立于 WPS 云历史。创建 Office 版本后，Paper 会按需在后台压缩仓库，保留历史。预览图和位置标记不会额外存进每个版本。新增或重新编码的大图仍会增加占用。
 
-## 本地、开放、轻量
+远程协作仍在试用。Markdown 支持对比本地与远程并处理部分冲突。WPS 应用更新前需要保存并关闭目标文档，仅支持工作区干净、只改目标文件且能快进的更新。[GitHub / Gitee 同步与账号设置](guides/remote-collaboration.md)
 
-HakurouPaper 基于 Tauri 构建，保持较小的安装体积和较低的硬件要求。
+## 和 AI 一起写
 
-正文和公式保留在标准 Markdown 中，图片等资源保存在文稿附近，版本历史由标准 Git 管理。
+日常写作、查看版本和对比都可以独立使用。想把其中一步交给本机 AI 时，按任务选择工具。
 
-即使以后换用其他支持 Markdown 的工具，你仍然可以继续打开和修改自己的文稿。
+| 想交给 AI 的事 | 工具与边界 |
+| --- | --- |
+| “把当前草稿的第二段缩短，先别保存。” | [Paper 本机命令行](guides/live-collaboration.md) 可读写打开的 Markdown 草稿，修改可撤销。 |
+| “看看这份 PPT 最近改了什么，给保存稿创建一个版本。” | [Hakurou Paper Skill](skills/hakurou-paper/SKILL.md) 可用原文件路径查历史、连接已打开的原生文稿。AI 创建本地版本需本人确认。[配置说明](tests/wps-panel/INSTALL.md#可选的-ai-协同和移除) |
+| “按学院给的 Word 模板填入论文。” | [Word 模板导出 Skill](skills/hakurou-word-template-export/SKILL.md) 支持指定内容映射和导出校验。MathType 转换另需本机 Word 与相应组件。 |
 
-**你的文稿始终属于你。**
+## 参与测试与开发
 
-## 远程协作（试验中）
+[试用清单与问题反馈](guides/beta-testing.md) · [全部发布版本](https://github.com/Hakur0uken/HakurouPaper/releases) · [软件更新](guides/software-updates.md)
 
-开发版将远程协作整合到“版本管理”：读取已有 Git 仓库信息、连接 GitHub / Gitee、创建版本并上传，或直接上传已有版本。“文件 → 更新工作目录”可拉取远程更新。仓库创建、成员邀请和首次 `git clone` 仍在外部完成。
+桌面程序使用 Tauri、React 和 Rust。准备好 Node.js、npm 和 [Tauri 构建环境](https://v2.tauri.app/start/prerequisites/) 后，在仓库根目录运行以下命令。
 
-首版使用 Git 凭据，无需注册第三方应用、部署授权服务或准备域名。Windows 版可保存 Gitee / GitHub 的 HTTPS 用户名与密码或令牌，秘密保存在 Windows 凭据管理器；账号按平台识别，多账号可为仓库单独选择。SSH 仓库沿用系统 SSH 身份。详见[远程协作使用说明](guides/remote-collaboration.md)。已完成真实 Gitee 仓库的 Git 传输测试，原生桌面完整交互及权限异常场景仍待验收；此入口仍属试验功能。
+```sh
+npm ci
+npm run tauri dev
+```
 
-## 源码编辑与人机协作
-
-0.9.0 增加标签栏“正文 / 源码”切换（`Ctrl+Shift+M`），可直接修改 Markdown，在相邻代码块之间插入普通说明文字。正文与源码共用当前文稿及撤销历史，保存仍由显式操作触发。代码块修订颜色和 WebView 默认右键菜单也已修复。
-
-修改普通段落时保留其他块的 Markdown 原文；外部修改可与未保存内容进行三方合并；AI 可通过本机 CLI 读取、修改正在打开的文稿。用法与边界见[人机协作说明](guides/live-collaboration.md)。
-
-远程协作新增“比较与合并”（试验功能）：比较已获取的双方版本，处理文字、图片及格式冲突，再确认合入本地。合并后仍需单独上传。
-
-## 面向 AI / Agent 的 Word 交付 Skills
-
-HakurouPaper 不绑定某一种 AI，也不要求你使用内置 Agent。你可以继续使用自己熟悉的 AI 或 Agent 进行写作与协作。
-
-现已提供两项面向 Agent 的 Word 交付 Skill，分别覆盖精确模板导出与 MathType 公式转换：
-
-* **`hakurou-word-template-export`**：将 HakurouPaper Markdown 文稿按明确的映射填入指定 Word 模板，保留模板的 OOXML 结构，并进行包级验证，适用于高保真的学术 Word 模板交付。
-* **`hakurou-mathtype-batch`**：将已经导出、含 Word 原生公式（OMML）的 DOCX 转换为独立的 MathType 版本，公式保留为可编辑的 MathType OLE 对象；需安装 Microsoft Word 与 MathType 加载项。
-
-这让 Agent 可以负责理解模板与文稿、制定映射和检查结果，而 Hakurou Skill 负责确定性的导出与转换。更多面向 Agent 的文稿工具仍在持续完善。
-
-## 下载
-
-目前提供 Windows 版本：
-
-**[前往 Releases 下载 HakurouPaper](https://github.com/Hakur0uken/HakurouPaper/releases/latest)**
-
-## Roadmap
-
-* Hakurou Skills / 面向 Agent 的文稿工具
-* 精确 Word 模板与学术交付完善
-* Remote Git / GitHub / Gitee 协作与凭据认证验收
-* 长文档性能优化
-* 跨平台支持
+Windows 测试版可用 `npm run tauri build -- --no-bundle` 构建。WPS 加载项需在各自电脑上单独配对，请勿分发配对文件、密钥或生成的离线加载项包。
