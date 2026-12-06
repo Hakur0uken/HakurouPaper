@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Only request local Office history and version operations. Paper owns all Git writes and confirmations.
+// Paper owns all Git writes. Only a verified open document can use direct local creation.
 import { readFile } from "node:fs/promises";
 import { randomBytes, webcrypto } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -66,18 +66,31 @@ export async function run(args, request=send, check=checkOpen) {
   const message=options.get("--message"),nickname=options.get("--nickname")||"";
   if(action==="create"&&(!message||message.length>160||/[\x00-\x1f]/.test(message)))throw Error("请提供 1–160 字的单行版本说明。");
   const s=await request(document,{action:"inspect"});
-  if(action==="status")return {document,repository:s.repo.repositoryRoot,branch:s.repo.currentBranch,nickname:s.nickname,hasCommits:s.repo.hasCommits};
   if(!s.state||!s.repo)throw Error("无法核对当前仓库。");
+  if(action==="status")return {document,repository:s.repo.repositoryRoot,branch:s.repo.currentBranch,nickname:s.nickname,hasCommits:s.repo.hasCommits,documentChanged:s.documentChanged};
   if(action==="init"&&s.repo.isRepository)throw Error("已启用版本管理。");
   if(action==="create"&&!s.repo.isRepository)throw Error("尚未启用版本管理。请先核对文档所在文件夹，再用 init。");
-  if(action==="create"&&!s.nickname&&!nickname)throw Error("请用 --nickname 指定首次创建本地版本的提交昵称。");
-  if(!options.has("--saved")){
+  const live=!options.has("--saved");
+  if(live){
     const d=await check(document);
-    if(!d?.location||win32.normalize(d.location).toLowerCase()!==document.toLowerCase()||d.readOnly!==false||d.dirty!==false)
-      throw Error("文档未保存、只读或已切换。请先核对目标并保存文档。");
+    if(!d?.location||win32.normalize(d.location).toLowerCase()!==document.toLowerCase()||d.readOnly!==false)
+      throw Error("文档只读或已切换，请核对目标。");
+    if(d.dirty!==false)throw Error("文档有未保存内容或无法确认保存状态。先询问用户是否保存，勿用 --saved 跳过。");
   }
-  return request(document,{action:action==="create"?"commit":"init",state:s.state,saved:true,
-    ...(action==="create"?{message,nickname:s.nickname||nickname}:{})});
+  if(action==="init")return request(document,{action:"init",state:s.state,saved:true});
+  if(s.documentChanged===false){
+    // HEAD can belong to an unrelated file. An ignored file can also look clean.
+    const h=await request(document,{action:"history",offset:0});
+    const id=h.records?.[0]?.id;
+    if(!h.historyAvailable||!id)throw Error("未找到当前文档的有效版本，请检查 Git 忽略规则和文档历史。");
+    if((await request(document,{action:"inspect"})).state!==s.state)throw Error("文档或分支已变化，请重新核对。");
+    return {created:false,commitId:id,message:"当前稿已有对应版本，已复用。"};
+  }
+  if(!s.nickname&&!nickname)throw Error("请用 --nickname 指定首次创建本地版本的提交昵称。");
+  // panelCommit is the v2 direct single-file operation shared with WPS.
+  // First identity selection and explicit disk-only requests still use the dialog.
+  const direct=live&&s.canPanelCommit===true&&s.documentChanged===true&&!!s.nickname;
+  return request(document,{action:direct?"panelCommit":"commit",state:s.state,saved:true,message,nickname:s.nickname||nickname});
 }
 
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url)

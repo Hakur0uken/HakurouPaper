@@ -1,18 +1,20 @@
 # 让本机 AI 安装 Hakurou Paper 的 WPS 版本管理插件
 
-适用于 Windows 桌面版 WPS 文字和演示。请使用 **Paper 0.10.0-beta.1** 和 **插件 0.2.9**。首次配对需要先运行 Paper，之后点击 **Hakurou** 下的版本功能即可按需启动。日常编辑和播放仍在 WPS 完成。
+适用于 Windows 桌面版 WPS 文字和演示。**Paper 0.10.1-beta.1** 的 ZIP 包含插件 **0.2.12** 和可选的 `hakurou-paper` Skill。初次配对先运行 Paper，之后点击 **Hakurou** 下的版本功能即可按需启动。老用户要使用「复制给 AI」和改前改后留版，需要分别更新插件和 Skill。
 
 ## 从 GitHub 下载便携包
 
-0.10.0-beta.1 已通过常规更新渠道发布。已有 0.9.1 的用户可从「帮助 → 检查软件更新」升级。安装或更新 Paper 仅提供版本服务，WPS 插件仍需在本机安装和配对。
+0.10.1-beta.1 已通过常规更新渠道发布。已有 0.9.1 的用户可从「帮助 → 检查软件更新」升级。安装或更新 Paper 仅提供版本服务，WPS 插件仍需在本机安装和配对。
 
-插件安装脚本和界面资源在 [v0.10.0-beta.1](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.0-beta.1) 的 **[HakurouPaper-0.10.0-beta.1-Windows-x64.zip](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.0-beta.1/HakurouPaper-0.10.0-beta.1-Windows-x64.zip)** 中。已有新版 Paper 时，只用 ZIP 里的安装资源，绑定已安装的程序。也可以独立使用包内的便携版。GitHub 自动生成的 Source code 压缩包只含源码。安装插件需要 Git、Node.js、npm 和联网获取依赖。
+插件安装脚本和界面资源在 [v0.10.1-beta.1](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.1-beta.1) 的 **[HakurouPaper-0.10.1-beta.1-Windows-x64.zip](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.1/HakurouPaper-0.10.1-beta.1-Windows-x64.zip)** 中。已有新版 Paper 时，只用 ZIP 里的安装资源，绑定已安装的程序。也可以独立使用包内的便携版。GitHub 自动生成的 Source code 压缩包只含源码。安装插件需要 Git、Node.js、npm 和联网获取依赖。
 
-先核对下载文件的 SHA-256。以下命令在 ZIP 所在目录运行。
+从[同一发布页下载 SHA256SUMS.txt](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.1/SHA256SUMS.txt)，放在 ZIP 旁边，在该目录核对 SHA-256。
 
 ```powershell
-$zip = '.\HakurouPaper-0.10.0-beta.1-Windows-x64.zip'
-$expected = 'd26bc741c47160b698eea499e3d37c2d2b34c1dda9166cd317118b5a317ceb20'
+$zip = '.\HakurouPaper-0.10.1-beta.1-Windows-x64.zip'
+$checks = @(Get-Content -LiteralPath '.\SHA256SUMS.txt' -ErrorAction Stop | Where-Object { $_ -match '^[a-fA-F0-9]{64}  HakurouPaper-0\.10\.1-beta\.1-Windows-x64\.zip$' })
+if ($checks.Count -ne 1) { throw '缺少唯一对应的 ZIP 校验值' }
+$expected = $checks[0].Substring(0,64)
 if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256 -ErrorAction Stop).Hash -ne $expected) {
   throw '下载文件校验失败，请停止安装并核对来源'
 }
@@ -22,7 +24,7 @@ if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256 -ErrorAction Stop).Hash -n
 
 ## 复制给 AI
 
-> 请按 https://github.com/Hakur0uken/HakurouPaper 的安装指南安装或更新 Paper，下载并校验 Windows x64 插件 ZIP。使用包内脚本安装 WPS 文字及演示插件，优先绑定已安装的新版 Paper。安全提示由我核对。请保留已有文档、Git 设置和 AI 配置。用临时文稿验证两个插件并分别报告结果，无需上传。
+> 请按 https://github.com/Hakur0uken/HakurouPaper 的安装指南安装或更新 Paper，下载并校验 Windows x64 插件 ZIP。用包内脚本安装或更新 WPS 文字及演示插件，优先绑定已安装的新版 Paper。若当前 AI 支持 Skill，请一并安装或更新 hakurou-paper，保留本机已有的自定义功能。安全提示由我核对。用临时文稿验证两个插件，不要上传。
 
 实际安装需要能在本机运行命令的 AI。仅安装侧栏无需额外安装 AI Skill。
 
@@ -34,7 +36,7 @@ if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256 -ErrorAction Stop).Hash -n
 $portable = Test-Path -LiteralPath '.\HakurouPaper.exe' -PathType Leaf
 if ($portable) {
   $paperExe = (Resolve-Path -LiteralPath '.\HakurouPaper.exe').Path
-  if ((Get-Item -LiteralPath $paperExe).VersionInfo.ProductVersion -ne '0.10.0-beta.1') { throw '请核对便携测试版版本' }
+  if ((Get-Item -LiteralPath $paperExe).VersionInfo.ProductVersion -ne '0.10.1-beta.1') { throw '请核对便携测试版版本' }
 } else {
   git rev-parse --short HEAD
   if ($LASTEXITCODE) { throw '请使用可信的独立检出目录，或完整解压便携测试包' }
@@ -46,6 +48,7 @@ $required = @(
   'tests/wps-panel/setup.cjs',
   'tests/wps-panel/resume-download.cjs', 'tests/wps-panel/desktop/ribbon.xml',
   'tests/wps-panel/desktop/index.html', 'tests/wps-panel/desktop/main.js',
+  'tests/wps-panel/desktop/copy-ai.js', 'tests/wps-panel/desktop/images/copyAI.svg',
   'src/features/office/versions/panel.html', 'src/features/office/versions/panel.css',
   'src/features/office/versions/panel.js', 'src/features/office/versions/compare.js',
   'src/features/version-control/versionLabels.json', 'src/features/version-control/versionControls.css',
@@ -65,7 +68,7 @@ foreach ($file in $required) {
 
 ## 2. 启动带侧栏服务的 Paper
 
-**已安装或通过应用内更新升级**时，启动已安装的 0.10.0-beta.1。请勿同时启动 ZIP 内的便携程序。直接检查下方的配对文件和监听进程。
+**已安装或通过应用内更新升级**时，启动已安装的 0.10.1-beta.1。请勿同时启动 ZIP 内的便携程序。直接检查下方的配对文件和监听进程。
 
 **仅使用便携版**时，手动双击已核对版本的 `HakurouPaper.exe`，跳过编译步骤。若有旧程序在运行，请先保存并从托盘正常退出，以免占用同一端口。原文字和演示插件可沿用本机配对。已安装的插件会保留原启动路径。
 
@@ -99,7 +102,7 @@ if ($portable) {
   $listener = Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort 49338 -State Listen -ErrorAction Stop
   $paperExe = (Get-Process -Id $listener.OwningProcess -ErrorAction Stop).Path
   if (!$paperExe -or (Split-Path -Leaf $paperExe) -notmatch '^hakurou-?paper\.exe$' -or
-      (Get-Item -LiteralPath $paperExe).VersionInfo.ProductVersion -ne '0.10.0-beta.1') {
+      (Get-Item -LiteralPath $paperExe).VersionInfo.ProductVersion -ne '0.10.1-beta.1') {
     throw '请核对正在运行的 Paper 程序和版本'
   }
   Write-Output "即将配对的程序 $paperExe"
@@ -121,7 +124,7 @@ node .\tests\wps-panel\setup.cjs --status
 if ($LASTEXITCODE) { throw '请确认 WPS 官方安装服务已启动' }
 ```
 
-演示和文字均升级至 0.2.9 后使用新版两页导航。以下命令可安装缺失组件、升级本机同来源的 0.1.0、0.2.0 至 0.2.8，也可恢复未完成的下载。其他来源和未知版本会被拒绝。两者均已登记且文件就绪时直接进入验收。
+文字和演示从 0.2.9 起使用两页导航。以下命令可安装缺失组件、升级本机同来源的旧版插件，也可恢复未完成的下载。其他来源和未知版本会被拒绝。两者均已登记且文件就绪时直接进入验收。
 
 默认绑定上面编译的程序。使用便携版或自定义构建目录时，在安装命令后追加 `--paper "本机完整路径\HakurouPaper.exe"`，核实该路径属于可信的新版 Paper，安装后请保留在原位置。路径变化时可先恢复原路径，或经用户同意重新安装插件。同版本重复运行安装命令会跳过已安装项。
 
@@ -142,30 +145,31 @@ if ($portable) {
 ```powershell
 node .\tests\wps-panel\setup.cjs --status
 foreach ($name in 'HakurouPaperWriter','HakurouPaperSlides') {
-  $version = '0.2.9'
+  $version = (node -p "require('./tests/wps-panel/setup.cjs').version").Trim()
   $folder = Join-Path $env:APPDATA "kingsoft\wps\jsaddons\${name}_$version"
-  $missing = @('ribbon.xml','index.html','main.js','panel.html','panel.css','panel.js','pair.js','version-ui.js','compare.js','images/hakurou.png','images/history.svg','images/changes.svg','images/full.svg','images/commit.svg','images/push.svg','images/fetch.svg') |
-    Where-Object { !(Test-Path -LiteralPath (Join-Path $folder $_) -PathType Leaf) }
+  $required = @('ribbon.xml','index.html','main.js','panel.html','panel.css','panel.js','pair.js','version-ui.js','compare.js','images/hakurou.png','images/history.svg','images/changes.svg','images/full.svg','images/commit.svg','images/push.svg','images/fetch.svg')
+  if ([version]$version -ge [version]'0.2.10') { $required += 'copy-ai.js','images/copyAI.svg' }
+  $missing = @($required | Where-Object { !(Test-Path -LiteralPath (Join-Path $folder $_) -PathType Leaf) })
   [pscustomobject]@{ Component = $name; MissingFiles = ($missing -join ', ') }
 }
 ```
 
-1. 两项均应显示 `offline` 和 `0.2.9`。若提示超时，先检查已有 WPS 提示及当前状态。确认上次脚本已退出后再运行安装命令。
+1. 两项均应显示 `offline` 和本次使用的插件版本。若提示超时，先检查已有 WPS 提示及当前状态。确认上次脚本已退出后再运行安装命令。使用 0.2.12 时，还要检查「Hakurou → 复制给 AI」能否复制包含 `Hakurou Paper`、`hakurou-paper Skill` 和当前文件完整路径的一行文本。
 2. **下载**。`MissingFiles` 两行都应为空。若登记后缺文件，等安装脚本结束，再运行 `node .\tests\wps-panel\resume-download.cjs`。它会在原地址恢复本机离线包下载 8 分钟。期间正常启动对应 WPS 组件。若找不到本机安装包，不要从其他电脑复制。
-3. **实际使用**。分别在 WPS 打开独立测试库里的 DOCX 和 PPTX，核对 Hakurou 选项卡、三组图标、侧栏文件名与保存状态。对照 `git log -24 -- 文件名` 检查版本历史。选两个已提交版本，切换两种模式，确认未改段落或页面只在完整模式出现。再用「当前已保存稿」检查未提交的已保存修改。不要改动用户的正式文件或向真实远程仓库上传。
-4. **版本管理**。手动点击「创建版本」只提交当前已保存文件，成功后直接回到历史。AI 工具代为创建仍需确认。点击「检查更新」只下载远程记录，可先对比，再选择「更新工作目录」。确认窗口出现后关闭目标文档并确认应用。仅支持干净工作区中只改这一份文档的快进更新。上传会发送整个分支的已提交历史，可能包含其他文件，须核对地址和分支并单独确认。
+3. **实际使用**。分别在 WPS 打开独立测试库里的 DOCX 和 PPTX，核对 Hakurou 选项卡、版本与协作图标、侧栏文件名与保存状态。对照 `git log -24 -- 文件名` 检查版本历史。选两个已提交版本，切换两种模式，确认未改段落或页面只在完整模式出现。再用「当前已保存稿」检查未提交的已保存修改。不要改动用户的正式文件或向真实远程仓库上传。
+4. **版本管理**。手动点击「创建版本」只提交当前已保存文件，成功后直接回到历史。新版 Skill 为已经保存、可写且已有昵称的打开文稿留版时免确认。修改前若有未保存内容，须先询问用户。点击「检查更新」只下载远程记录，可先对比，再选择「更新工作目录」。确认窗口出现后关闭目标文档并确认应用。仅支持干净工作区中只改这一份文档的快进更新。上传会发送整个分支的已提交历史，可能包含其他文件，须核对地址和分支并单独确认。
 5. **重复页**。在独立测试演示中复制第 13 页并保存。「只看修改」应直接显示新增页，「完整对比」应保留当前位置并列出所有页。创建本地版本后再次进入对比，若当前稿与最新版本完全相同，应自动比较上一版。
 
 验收后台启动时，从托盘完全退出 Paper，在 WPS 打开已保存的本地文档，点击「Hakurou → 版本历史」。检查 Paper 出现在托盘、主窗口未抢焦点且历史可读。再点「只看修改」应复用同一进程。两种宿主分别验证。若面板无法连接，先检查 WPS 启动权限及程序位置，手动启动并刷新。遇到配对失效请保留现有配置并报告。仅有安装命令退出成功不足以说明侧栏可用。
 
 ## 可选的 AI 协同和移除
 
-以下 Skill 配置需要仓库源码。便携测试包只附带插件安装所需的文件。需要 AI 协同时，从可信检出的 `skills/hakurou-paper` 复制到该 AI 的 Skill 目录，然后将 `src-tauri/src/office.ps1` 放入复制后的 `scripts` 目录。先检查同名目录，保留已有的本机配置。
+需要 AI 协同时，把已校验 ZIP 内的 `skills/hakurou-paper` 目录安装到所用 AI 的 Skill 目录。ZIP 已包含 `scripts/office.ps1`。若从仓库源码安装，另将 `src-tauri/src/office.ps1` 放入安装后的 `scripts` 目录。已有同名 Skill 时先比较差异，合并 Office 规则并更新配套脚本，保留原有 Markdown 功能和本机配置。按客户端要求重新加载 Skill。无需添加全局提示词。
 
-- 已安装新版 `hakurou-paper` Skill 后，可直接对 AI 说「帮我给这份 PPT 创建本地版本，说明写‘补上研究结论’」或「列出这份 Word 的历史」。在已安装的 Skill 目录里运行 `node scripts/office-version.mjs status "完整路径"` 可核对分支和昵称。`history` 可直接读文件历史，无需关联 Markdown。`create` 检查已打开文档的保存状态并调用同一版本服务，写入前由用户在本机确认。首次创建使用本人指定的昵称。该工具没有上传命令。
+- 已安装新版 `hakurou-paper` Skill 后，可直接让 AI 修改已纳入版本管理的 Word 或 PPT。改前有未保存内容先询问。改前和改后调用 `node scripts/office-version.mjs create "完整路径" --message "说明"`，当前稿已有对应版本就复用。可用 `status` 核对分支、昵称和文稿变化，用 `history` 查历史。首次指定昵称、显式 `--saved` 和旧服务保留确认。该工具没有上传命令。
 - 检查安装后的 Skill 目录同时包含 `scripts/office.ps1` 和 `scripts/office-version.mjs`。若只使用源码调试，在独立测试目录按此布局放置两个脚本，前者来自 `src-tauri/src/office.ps1`。运行 `node --test tests/wps-panel/office-version.test.mjs` 验证命令路由和未保存保护。
 
-- AI 协同工具单独配置。若已有不同的 Skill，保留原配置并告知用户。Paper 主界面只提供 Markdown 工作区和原有导出功能。
+- AI 协同工具单独配置。不支持 Skill 的客户端仍可粘贴「复制给 AI」的提示，能否操作取决于客户端的本地权限和能力。
 - 彻底退出 Paper 会停止服务。用户明确要求移除插件时，保留本机配对配置和开发依赖，启动第 3 步中的 WPS 官方服务，执行 `node .\tests\wps-panel\setup.cjs --remove`，再用 `--status` 复核。移除路径尚未实际验证，不清理用户文档、Git 库或其他插件。
 
 [试验记录和限制](README.md) · [WPS 官方加载项发布说明](https://open.wps.cn/documents/app-integration-dev/wps365/client/wpsoffice/wps-integration-mode/wps-addin-development/wps-addin-development-instructions)

@@ -173,8 +173,8 @@ fn describe(q: &Ask, s: &Value) -> Result<String, String> {
         _=>Err("请求无效。".into())
     }
 }
-// Only the dedicated local button action skips the native prompt. AI and
-// legacy clients use Commit. Never let a flag suppress a remote confirmation.
+// PanelCommit is the shared single-document action for WPS and the live Office
+// helper. Legacy Commit and all remote operations retain native confirmation.
 fn authorize(
     action: Action,
     prompt: String,
@@ -291,7 +291,7 @@ pub(super) fn dispatch(app: &AppHandle, dir: &Path, q: Ask) -> Result<Value, Str
         }
         Ok(s)
     };
-    // The manual button has no confirmation gap. Validate once under the
+    // The direct action has no confirmation gap. Validate once under the
     // operation lock. Other actions must still recheck after the prompt.
     if q.action != Action::PanelCommit {
         let before = validate()?;
@@ -364,7 +364,7 @@ fn execute(
 mod tests {
     use super::*;
     #[test]
-    fn only_manual_local_versions_skip_the_native_prompt() {
+    fn only_direct_local_versions_skip_the_native_prompt() {
         let q: Ask =
             serde_json::from_value(json!({"action":"panelCommit","at":0,"document":"test.pptx"}))
                 .unwrap();

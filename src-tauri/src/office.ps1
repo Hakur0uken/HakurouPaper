@@ -36,7 +36,9 @@ public static class OfficeWindows {
             string name;
             try { item[0].GetDisplayName(context,null,out name); } catch (COMException) { continue; }
             if (!String.Equals(path,name,StringComparison.OrdinalIgnoreCase)) continue;
-            if (deck != null || table.GetObject(item[0],out deck) != 0) return null;
+            if (deck != null) throw new InvalidOperationException("Ambiguous running presentation.");
+            if (table.GetObject(item[0],out deck) != 0 || deck == null)
+                throw new InvalidOperationException("Running presentation is no longer available.");
         }
         return deck;
     }
@@ -220,10 +222,22 @@ function OfficePath([string]$value) {
     try { return [IO.Path]::GetFullPath($value) } catch { return }
 }
 
+function FindRunningWpsDeck([string]$full) {
+    # Query only existing ROT entries. Never open a file or fall back to its basename.
+    LoadOfficeWindows
+    $deck = [OfficeWindows]::RunningDeck($full)
+    if ($null -eq $deck) { return }
+    $hostDir = [string]$deck.Application.Path
+    if (!$hostDir -or ![IO.File]::Exists([IO.Path]::Combine($hostDir,'wpp.exe')) -or
+        !$deck.Windows.Count -or !$deck.Path -or
+        ![string]::Equals((OfficePath $deck.FullName),$full,[StringComparison]::OrdinalIgnoreCase)) { return }
+    return ,$deck
+}
+
 function ConnectByPath {
     if ($PSVersionTable.PSEdition -ne 'Desktop') { throw 'Use Windows PowerShell 5.1 -STA.' }
     $full = OfficePath $Path
-    if (!$full) { throw 'Expected an absolute local path. For cloud URLs use a .paper link.' }
+    if (!$full) { throw 'Expected the absolute local path of an open document.' }
     $kind = switch -Regex ([IO.Path]::GetExtension($full)) {
         '^\.(docx?|docm|wps)$' { 'word' }
         '^\.(pptx?|pptm|dps)$' { 'ppt' }
@@ -232,6 +246,15 @@ function ConnectByPath {
     $sources = if ($Suite -eq 'auto') { 'microsoft','wps' } else { $Suite }
     $targets = @()
     foreach ($source in $sources) {
+        # WPS can expose an unrelated or hidden default process while the
+        # requested presentation is registered by full path in another one.
+        if ($source -eq 'wps' -and $kind -eq 'ppt') {
+            $deck = FindRunningWpsDeck $full
+            if ($null -ne $deck) {
+                $targets += @{suite=$source; kind=$kind; live=$deck}
+                continue
+            }
+        }
         $req = @{action='list'; suite=$source; kind=$kind}
         for ($attempt = 0; $attempt -lt 4; $attempt++) {
             if ($attempt) { Start-Sleep -Milliseconds 250 }
@@ -245,16 +268,22 @@ function ConnectByPath {
             }
         }
     }
-    if (!$targets.Count) { throw 'No open document with this full path. Check desktop access or use a .paper link.' }
-    if ($targets.Count -ne 1) { throw 'Ambiguous Office windows. Specify the suite or use a .paper link.' }
+    if (!$targets.Count) {
+        throw 'No matching open document visible to this process. If the file is open, request access to the interactive desktop and retry this same COM check in Windows PowerShell 5.1 -STA. Verify the full local path. Do not overwrite, copy or close the file.'
+    }
+    if ($targets.Count -ne 1) { throw 'Ambiguous Office windows. Specify the suite and verify the path.' }
     $req = $targets[0]
-    $target = ResolvePaperTarget
+    if ($req.ContainsKey('live')) {
+        $target = @{doc=$req.live}
+    } else {
+        $target = ResolvePaperTarget
+    }
     $document = $target.doc
-    if ($target.error -or !$document -or !$document.Path -or
+    if ($target.error -or !$document -or !$document.Windows.Count -or !$document.Path -or
         ![string]::Equals((OfficePath $document.FullName),$full,[StringComparison]::OrdinalIgnoreCase)) {
         throw 'Office target changed. Check the original window.'
     }
-    if ($null -eq $document.ReadOnly) { throw 'Cannot verify write access.' }
+    if ($null -eq $document.ReadOnly -or $null -eq $document.Saved) { throw 'Cannot verify write access or saved state.' }
     if ($Check) {
         return [pscustomobject]@{suite=$req.suite;kind=$kind;location=$document.FullName;dirty=(!$document.Saved);readOnly=[bool]$document.ReadOnly}
     }

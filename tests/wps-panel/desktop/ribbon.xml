@@ -12,5 +12,8 @@
       <button id="push" label="上传版本" size="large" getImage="HakurouImage" onAction="HakurouAction" screentip="核对分支和目标仓库后再上传"/>
       <button id="fetch" label="检查更新" size="large" getImage="HakurouImage" onAction="HakurouAction" screentip="下载并比较远程版本，不覆盖打开的文件"/>
     </group>
+    <group id="hpAssist" label="AI 协作">
+      <button id="copyAI" label="复制给 AI" size="large" getImage="HakurouImage" onAction="HakurouAction" screentip="复制当前文档的完整路径和 WPS 连接提示，不复制正文"/>
+    </group>
   </tab></tabs></ribbon>
 </customUI>

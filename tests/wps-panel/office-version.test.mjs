@@ -17,6 +17,47 @@ function store(data=state){
   }};
 }
 const create=["create",file,"--message","补充答辩说明"];
+const current={...state,canPanelCommit:true,documentChanged:true};
+test("before and after: add an unversioned document, reuse matching content, then record one revision",async()=>{
+  let modified=true, checks=0;
+  const versions=[];
+  async function send(doc,q){
+    assert.equal(doc,file);
+    if(q.action==="inspect")return {...current,documentChanged:modified};
+    if(q.action==="history")return {historyAvailable:true,records:versions.slice().reverse()};
+    assert.deepEqual(q,{action:"panelCommit",state:"pinned",saved:true,nickname:"林",message:create[3]});
+    assert.ok(modified);
+    modified=false;
+    const id="file-"+versions.length;
+    versions.push({id});
+    return {commitId:id};
+  }
+  const checkpoint=()=>run(create,send,()=>{checks++;return clean});
+  assert.equal((await checkpoint()).commitId,"file-0");
+  const existing=await checkpoint();
+  assert.equal(existing.created,false);assert.equal(existing.commitId,"file-0");
+  modified=true;
+  assert.equal((await checkpoint()).commitId,"file-1");
+  assert.equal((await checkpoint()).created,false);
+  assert.equal(versions.length,2);assert.equal(checks,4);
+});
+test("disk-only, first identity and legacy requests retain confirmation",async()=>{
+  for(const [s,flags] of [[current,["--saved"]],[{...current,nickname:null},["--nickname","林"]],[{...current,canPanelCommit:false},[]]]){
+    const {send,calls}=store(s);
+    await run([...create,...flags],send,()=>clean);
+    assert.deepEqual(calls.map(c=>c.action),["inspect","commit"]);
+  }
+});
+test("never use unrelated HEAD or a stale inspection as a document version",async()=>{
+  for(const records of [[],[{id:"older"}]]){
+    let n=0;
+    await assert.rejects(run(create,async(_,q)=>{
+      if(q.action==="inspect")return {...current,documentChanged:false,state:String(++n)};
+      assert.equal(q.action,"history");
+      return {records,historyAvailable:true};
+    },()=>clean),/未找到|已变化/);
+  }
+});
 test("only ask the host for one local commit with the inspected state",async()=>{
   const {send,calls}=store();
   await run(create,send,()=>clean);
@@ -24,7 +65,7 @@ test("only ask the host for one local commit with the inspected state",async()=>
 });
 test("refuse dirty, read-only, ambiguous and switched windows",async()=>{
   for(const check of [()=>({...clean,dirty:true}),()=>({...clean,readOnly:true}),()=>({...clean,location:"C:\\其他\\答辩 初稿.pptx"}),()=>{throw Error("ambiguous")}]) {
-    const {send,calls}=store();
+    const {send,calls}=store(current);
     await assert.rejects(run(create,send,check));
     assert.deepEqual(calls,[{action:"inspect"}]);
   }

@@ -8,15 +8,16 @@ HakurouPaper 是一款本地优先的文档编辑和版本管理工具。你可�
 
 ## 下载与安装
 
-[0.10.0-beta.1](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.0-beta.1) 已通过常规更新渠道发布，版本号保留 beta 标记。
+[0.10.1-beta.1](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.1-beta.1) 已通过常规更新渠道发布，版本号保留 beta 标记。
 
-- **从 0.9.1 升级**　打开「帮助 → 检查软件更新」，下载后按提示安装并重启。
-- **首次安装**　[下载 Windows x64 安装程序](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.0-beta.1/HakurouPaper_0.10.0-beta.1_x64-setup.exe)。只编辑 Markdown 时，无需安装 WPS 插件。
-- **使用 WPS 文字或演示**　[下载含插件安装文件的 ZIP（7.7 MiB）](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.0-beta.1/HakurouPaper-0.10.0-beta.1-Windows-x64.zip)，按[安装指南](tests/wps-panel/INSTALL.md)完成本机配对。已有新版 Paper 时，直接绑定已安装的程序，无需再启动便携版。更新 Paper 不会自动安装插件。
+- **升级主程序**　打开「帮助 → 检查软件更新」，下载后按提示安装并重启。
+- **首次安装**　[下载 Windows x64 安装程序](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.1/HakurouPaper_0.10.1-beta.1_x64-setup.exe)。只编辑 Markdown 时，无需安装 WPS 插件。
+- **使用 WPS 文字或演示**　[下载插件与 Skill 的 ZIP](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.1/HakurouPaper-0.10.1-beta.1-Windows-x64.zip)，按[安装指南](tests/wps-panel/INSTALL.md)配对。主程序更新不会自动替换 WPS 插件和 Skill。
+- **让 AI 修改当前文稿**　安装 0.2.12 插件后，点「Hakurou → 复制给 AI」，粘贴并补充修改要求。新版 `hakurou-paper` Skill 会检查改前版本，改后按需留版。未保存时先询问。
 
 如果你的 AI 能在本机运行命令，把下面这句话发给它即可。
 
-> 请按 https://github.com/Hakur0uken/HakurouPaper 首页的安装指南，安装或更新 Paper，并配置 WPS 文字、演示插件。优先使用已安装的新版 Paper。安全提示由我确认。请用临时文档验证两个插件能否创建版本、对比和恢复副本，不要上传文件。
+> 请按 https://github.com/Hakur0uken/HakurouPaper 首页的安装指南，安装或更新 Paper 和 WPS 文字、演示插件。如果支持 Skill，一并安装或更新 hakurou-paper，保留已有的自定义配置。优先使用已安装的新版 Paper。安全提示由我确认。请用临时文档验证两个插件的版本功能，不要上传文件。
 
 ## 按文件类型查看修改
 
@@ -93,7 +94,7 @@ Paper 和两个 WPS 插件都用 **历史** 和 **同步** 两个入口。保存
 | 想交给 AI 的事 | 工具与边界 |
 | --- | --- |
 | “把当前草稿的第二段缩短，先别保存。” | [Paper 本机命令行](guides/live-collaboration.md) 可读写打开的 Markdown 草稿，修改可撤销。 |
-| “看看这份 PPT 最近改了什么，给保存稿创建一个版本。” | [Hakurou Paper Skill](skills/hakurou-paper/SKILL.md) 可用原文件路径查历史、连接已打开的原生文稿。AI 创建本地版本需本人确认。[配置说明](tests/wps-panel/INSTALL.md#可选的-ai-协同和移除) |
+| “把这份 PPT 的结论改短一点。” | [Hakurou Paper Skill](skills/hakurou-paper/SKILL.md) 通过原生窗口编辑。已纳入版本管理的文稿，改前有相同版本就复用，缺少时补建，改后有变化再保存并留版。已有未保存内容时先询问。只创建本地版本。[配置说明](tests/wps-panel/INSTALL.md#可选的-ai-协同和移除) |
 | “把这份文档按指定的 Word 模板导出。” | [Word 模板导出 Skill](skills/hakurou-word-template-export/SKILL.md) 支持指定内容映射和导出校验。MathType 转换另需本机 Word 与相应组件。 |
 
 ## 参与测试与开发

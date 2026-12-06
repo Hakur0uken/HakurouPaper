@@ -8,15 +8,16 @@ Your files keep their original format. Local Git history lets you record a versi
 
 ## Download and install
 
-[0.10.0-beta.1](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.0-beta.1) is available through the regular update channel. The version number retains the beta label.
+[0.10.1-beta.1](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.1-beta.1) is available through the regular update channel. The version number retains the beta label.
 
-- **Upgrading from 0.9.1** — Choose **Help → Check for updates**, download the update, then install and restart.
-- **First installation** — [Download the Windows x64 installer](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.0-beta.1/HakurouPaper_0.10.0-beta.1_x64-setup.exe). The Markdown editor works independently of WPS.
-- **WPS Writer or Presentation** — [Download the ZIP with the add-in files (7.7 MiB)](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.0-beta.1/HakurouPaper-0.10.0-beta.1-Windows-x64.zip) and follow the [pairing guide in Chinese](tests/wps-panel/INSTALL.md). If Paper is already up to date, pair the add-ins with your installed executable. Updating Paper does not install the add-ins automatically.
+- **Updating Paper** — Choose **Help → Check for updates**, download the update, then install and restart.
+- **First installation** — [Download the Windows x64 installer](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.1/HakurouPaper_0.10.1-beta.1_x64-setup.exe). The Markdown editor works independently of WPS.
+- **WPS Writer or Presentation** — [Download the ZIP with the add-ins and Skill](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.1/HakurouPaper-0.10.1-beta.1-Windows-x64.zip) and follow the [pairing guide in Chinese](tests/wps-panel/INSTALL.md). Update the add-ins and Skill separately from Paper.
+- **Editing with AI** — In WPS add-in 0.2.12, click **Hakurou → 复制给 AI**, paste the line into your AI chat and describe the edit. The updated Skill checks for a matching local version and records changes after editing.
 
 If you use an AI that can run commands on your computer, you can give it this request.
 
-> Follow the installation guide linked from https://github.com/Hakur0uken/HakurouPaper to install or update Paper and configure both WPS add-ins. Reuse the installed version of Paper when available. Let me review security prompts. Test version creation, comparison and recovery on temporary documents in Writer and Presentation. Keep all files local.
+> Follow the installation guide linked from https://github.com/Hakur0uken/HakurouPaper to install or update Paper and both WPS add-ins. If supported, also install or update the hakurou-paper Skill, preserving local customizations. Reuse the installed version of Paper when available. Let me review security prompts. Test version creation, comparison and recovery on temporary documents in Writer and Presentation. Keep all files local.
 
 ## Compare versions by file type
 
@@ -93,7 +94,7 @@ The editor and version tools work independently of an AI. For assisted workflows
 | Task | Tool |
 | --- | --- |
 | Shorten a paragraph in an unsaved Markdown draft | [Local CLI](guides/live-collaboration.md) for live, undoable edits |
-| Check the history of a presentation or create a local version | [Hakurou Paper Skill](skills/hakurou-paper/SKILL.md) for native document access and history by file path. Creating a version through AI requires local confirmation. See [setup](tests/wps-panel/INSTALL.md#可选的-ai-协同和移除). |
+| Edit a presentation or check its history | The [Hakurou Paper Skill](skills/hakurou-paper/SKILL.md) connects to the open document. It asks before saving existing unsaved edits, reuses matching versions and records changes locally. See [setup](tests/wps-panel/INSTALL.md#可选的-ai-协同和移除). |
 | Export a document using a custom Word template | [Word template export Skill](skills/hakurou-word-template-export/SKILL.md) for mapping and validation. MathType conversion requires Word and the corresponding local components. |
 
 ## Testing and development

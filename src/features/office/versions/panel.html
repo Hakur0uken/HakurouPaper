@@ -5,9 +5,9 @@
 <title>Hakurou Paper · 版本管理</title><link rel="stylesheet" href="panel.css"></head>
 <body data-hakurou-panel>
 <header><div class="brand"><img alt="" width="27" height="27">Hakurou Paper</div><button id="refresh" title="刷新文档历史">刷新</button></header>
-<div id="context"><strong id="name">正在连接 WPS…</strong><div id="status" role="status"></div></div>
+<div id="context"><div class="line"><strong id="name">正在连接 WPS…</strong><button class="link" id="copyAI" title="复制文档路径和 WPS 连接提示，不含正文" aria-live="polite">复制给 AI</button></div><div id="status" role="status"></div></div>
 <nav class="version-tabs" aria-label="版本操作"></nav>
 <div id="notice" role="status" hidden></div>
 <main id="result"></main>
-<script src="pair.js"></script><script src="version-ui.js"></script><script src="compare.js"></script><script src="panel.js"></script>
+<script src="pair.js"></script><script src="version-ui.js"></script><script src="copy-ai.js"></script><script src="compare.js"></script><script src="panel.js"></script>
 </body></html>

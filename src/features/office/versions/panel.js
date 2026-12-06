@@ -749,6 +749,7 @@ for(const [id,label] of Object.entries(ui.tabs))button(navigation,label,()=>jump
 const actionButton=button(navigation,"",()=>jump(actionButton.dataset.action),"version-action");
 function reconnect(){if(!writing){wakeRequested=true;return refresh(true);}}
 el("refresh").onclick=reconnect;
+if(!host)el("copyAI").onclick=()=>window.HakurouCopyAI.run(window.Application||window.wps,el("copyAI"),doc.path);
 refresh();
 // Saved can transition true -> false -> true between WPS polls. A cheap
 // stat keeps the creation form current without running Git every second.

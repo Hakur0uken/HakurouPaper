@@ -6,6 +6,10 @@ function HakurouImage(control) {
 function HakurouAction(control) {
   var app = window.Application || window.wps;
   var id = control.Id || control.id;
+  if (id === "copyAI") {
+    HakurouCopyAI.run(app);
+    return true;
+  }
   var url = new URL("panel.html", location.href);
   url.searchParams.set("mode", id);
   url.searchParams.set("wake", "1");
