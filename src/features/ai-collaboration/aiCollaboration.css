@@ -18,3 +18,8 @@
 .ai-tools small, .ai-state { display: block; font-size: 11px; color: #657360; }
 .ai-settings footer button:first-child { margin-right: auto; }
 .ai-backup { user-select: text; overflow-wrap: anywhere; font-size: 12px; }
+.ai-tools label > span { min-width: 0; overflow-wrap: anywhere; }
+.ai-tools .ai-state { text-align: right; max-width: 132px; }
+.ai-extra { display: flex; align-items: center; gap: 12px; margin: 14px 0; }
+.ai-extra button { flex-shrink: 0; }
+@media (max-width: 510px) { .ai-extra { flex-direction: column; align-items: flex-start; gap: 6px; } }

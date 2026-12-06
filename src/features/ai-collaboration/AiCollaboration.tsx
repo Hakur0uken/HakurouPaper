@@ -5,7 +5,7 @@ import type { SkillChanges, SkillClient, SkillRow } from "../../platform/updateT
 import "./aiCollaboration.css";
 
 const noticeKey = "hakurou.aiCollaboration.seenVersion";
-const names = { codex: "Codex", claude: "Claude Code", gemini: "Gemini CLI", opencode: "OpenCode", agents: ".agents" };
+const names: Partial<Record<SkillClient,string>> = { codex: "Codex", claude: "Claude Code", gemini: "Gemini CLI", opencode: "OpenCode", agents: ".agents" };
 const copy = {
   zh: {
     title: "AI 协作", question: "要启用或调整 AI 协作吗？", choose: "选择工具", later: "暂不调整",
@@ -14,7 +14,10 @@ const copy = {
     absent: "未启用", current: "已启用", eligible: "可更新", blocked: "无法安全修改，已保留", custom: "定制版或多个旧版",
     shared: "共享目录，可能影响多个工具", migrate: "备份旧版并改用官方版",
     warning: "迁移会把该工具里的旧版 Hakurou 技能移到配置目录的 .hakurou-backups 下。定制功能不会自动合并。",
-    empty: "未检测到工具配置目录。请先启动一次需要的 AI 工具，再重新检测。",
+    empty: "未检测到工具。可先启动一次 AI 工具，再重新检测，或手动选择目录。",
+    add: "选择技能目录…", unmanaged: "已有原版，未接管",
+    folder: "请选择该工具用于安装技能的 skills 文件夹，不能选择快捷方式或单个技能。",
+    extra: "其他工具请选它的 skills 文件夹。请确认工具支持 SKILL.md，再勾选并应用。",
     help: "可随时在「帮助 → AI 协作」调整。", loading: "正在检测本机工具…", saving: "正在应用…",
     failed: "部分设置未完成。请重新检测，核对本机目录是否可写或已变化。",
     node: "需要 Node.js 18 或更高版本，请安装后重试。", unsupported: "当前构建暂不支持本机安装。",
@@ -28,7 +31,10 @@ const copy = {
     absent: "Off", current: "Enabled", eligible: "Update available", blocked: "Protected · unchanged", custom: "Custom or multiple copies",
     shared: "Shared by multiple tools", migrate: "Back up and switch to the official copy",
     warning: "Migration moves this tool’s old Hakurou skills to .hakurou-backups in its configuration folder. Custom features won’t be merged.",
-    empty: "No tool configuration found. Start your AI tool once, then scan again.",
+    empty: "Start your AI tool and scan again, or select its skills folder.",
+    add: "Choose skills folder…", unmanaged: "Installed · unmanaged",
+    folder: "Choose the tool’s skills folder. Shortcuts and individual skills cannot be used.",
+    extra: "For other tools, choose their skills folder. Confirm the tool supports SKILL.md before enabling.",
     help: "Change this anytime in Help → AI Collaboration.", loading: "Checking tools…", saving: "Applying…",
     failed: "Some changes failed. Scan again and check for file changes or permissions.",
     node: "Install Node.js 18 or later and try again.", unsupported: "Local setup is unavailable in this build.",
@@ -87,22 +93,29 @@ function Settings({ ai }: { ai: Model }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [rows, setRows] = useState<SkillRow[]>([]);
   const [pending, setPending] = useState<SkillChanges>({});
-  const [phase, setPhase] = useState<"loading" | "saving" | "ready" | "done" | "node" | "failed" | "unsupported">("loading");
+  const [phase, setPhase] = useState<"loading" | "saving" | "ready" | "done" | "node" | "failed" | "unsupported" | "folder">("loading");
   const busy = phase === "loading" || phase === "saving";
   const saving = phase === "saving";
   const sequence = useRef(0);
-  const scan = async (changes: SkillChanges = {}) => {
+  const scan = async (changes: SkillChanges = {}, pick = false) => {
     const id = ++sequence.current;
     const apply = Object.keys(changes).length > 0;
     setPhase(apply ? "saving" : "loading");
     try {
-      const next = await platform.updates.manageSkills(changes);
+      const next = await platform.updates.manageSkills(changes, pick);
       if (sequence.current !== id) return;
       setRows(next);
-      setPending(Object.fromEntries(next.filter(r => r.status === "eligible").map(r => [r.id, { action: "update", revision: r.revision }])));
+      const selected: SkillChanges = {};
+      for (const row of next) {
+        const old = pending[row.id];
+        if (pick && old && row.revision === old.revision) selected[row.id] = old;
+        else if (row.status === "eligible" && row.revision) selected[row.id] = { action: "update", revision: row.revision };
+      }
+      setPending(selected);
       setPhase(next.some(r => r.failed) ? "failed" : apply ? "done" : "ready");
     } catch (e) {
       if (sequence.current !== id) return;
+      if (e === "cancelled" || e === "folder") { setPhase(e === "folder" ? "folder" : "ready"); return; }
       setRows([]); setPending({});
       setPhase(e === "node" || e === "unsupported" ? e : "failed");
     }
@@ -119,7 +132,7 @@ function Settings({ ai }: { ai: Model }) {
     if (!row.revision) return;
     if (checked && row.status === "custom") next[id] = { action: "migrate", revision: row.revision };
     else if (checked && row.status === "absent") next[id] = { action: "enable", revision: row.revision };
-    else if (checked && row.status === "eligible") next[id] = { action: "update", revision: row.revision };
+    else if (checked && (row.status === "eligible" || row.status === "unmanaged")) next[id] = { action: "update", revision: row.revision };
     else if (!checked && ["current", "eligible"].includes(row.status)) next[id] = { action: "disable", revision: row.revision };
     else delete next[id];
     setPending(next); setPhase("ready");
@@ -135,12 +148,16 @@ function Settings({ ai }: { ai: Model }) {
         const checked = change ? change.action !== "disable" : r.status === "current" || r.status === "eligible";
         return <label key={r.id}>
           <input type="checkbox" checked={checked} disabled={busy || !r.revision} onChange={e => toggle(r, e.currentTarget.checked)} />
-          <span>{names[r.id]}{r.id === "agents" && <small>{t.shared}</small>}{r.status === "custom" && <small>{t.migrate}</small>}</span>
+          <span>{names[r.id] ?? r.label}{r.directory && <small dir="ltr">{r.directory}</small>}{r.id === "agents" && <small>{t.shared}</small>}{r.status === "custom" && <small>{t.migrate}</small>}</span>
           <span className="ai-state">{t[r.status]}</span>
         </label>;
       })}</div>
       <p className="software-update-help">{t.tip}</p>
     </>}
+    <div className="ai-extra">
+      <button type="button" disabled={busy || phase === "node" || phase === "unsupported"} onClick={() => void scan({}, true)}>{t.add}</button>
+      <span className="software-update-help">{t.extra}</span>
+    </div>
     {migrating && <p className="software-update-error">{t.warning}</p>}
     <div role="status">
       {phase !== "ready" && <p>{t[phase]}</p>}

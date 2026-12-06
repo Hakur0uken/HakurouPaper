@@ -8,13 +8,13 @@ HakurouPaper 是一款本地优先的文档编辑和版本管理工具。你可�
 
 ## 下载与安装
 
-[0.10.1-beta.3](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.1-beta.3) 已通过常规更新渠道发布，版本号保留 beta 标记。
+[0.10.1-beta.4](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.1-beta.4) 已通过常规更新渠道发布，版本号保留 beta 标记。
 
 - **升级主程序**　打开「帮助 → 检查软件更新」，下载后按提示安装并重启。
-- **首次安装**　[下载 Windows x64 安装程序](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.3/HakurouPaper_0.10.1-beta.3_x64-setup.exe)。只编辑 Markdown 时，无需安装 WPS 插件。
+- **首次安装**　[下载 Windows x64 安装程序](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.4/HakurouPaper_0.10.1-beta.4_x64-setup.exe)。只编辑 Markdown 时，无需安装 WPS 插件。
 - **已安装插件或 Skill**　升级 Windows 安装版并重启后，Paper 会[同步更新已安装的原版组件](guides/software-updates.md#随主程序更新配套组件)，保留自定义版本。按 WPS 提示完成授权，保存并重开 WPS 后，在「Hakurou → 版本历史」顶部核对 `v0.2.14`。
-- **启用 AI 协作**　在「帮助 → AI 协作」选择本机工具并应用，需要 Node.js 18 或以上版本。
-- **首次使用 WPS 插件**　[下载 Windows x64 ZIP](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.3/HakurouPaper-0.10.1-beta.3-Windows-x64.zip)，按[安装指南](tests/wps-panel/INSTALL.md)配对。
+- **启用 AI 协作**　在「帮助 → AI 协作」勾选本机工具并应用。支持 DeepSeek Harness 等更多工具，未列出的工具可以[手动选择技能目录](guides/software-updates.md#其他-ai-工具)。需要 Node.js 18 或以上版本。
+- **首次使用 WPS 插件**　[下载 Windows x64 ZIP](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.4/HakurouPaper-0.10.1-beta.4-Windows-x64.zip)，按[安装指南](tests/wps-panel/INSTALL.md)配对。
 - **让 AI 修改当前文稿**　安装 0.2.14 插件后，点「Hakurou → 复制给 AI」，粘贴并补充修改要求。新版 `hakurou-skills` Skill 会检查改前版本，改后按需留版。未保存时先询问。
 
 如果你的 AI 能在本机运行命令，把下面这句话发给它即可。

@@ -26,6 +26,10 @@ const path=require("node:path");
       invoke:async(cmd,args)=>{
         if(cmd==="plugin:app|version")return localStorage.getItem("testVersion")||"0.10.1-beta.3";
         if(cmd==="manage_skills"){
+          if(args.pick){
+            if(!window.pickerOpened){window.pickerOpened=true;throw "cancelled";}
+            rows.push({id:"folder-"+"a".repeat(64),label:"DeepSeek Harness",directory:"D:/自定义工具/.dsh/skills",status:"absent",revision:"d"});
+          }
           calls.push(args.changes);
           for(const row of rows) if(args.changes[row.id])row.status=args.changes[row.id].action==="disable"?"absent":"current";
           return structuredClone(rows);
@@ -59,9 +63,17 @@ const path=require("node:path");
   assert.deepEqual(await page.evaluate(()=>calls),[{}]);
   await click("帮助");await click("AI 协作");
   await boxes.nth(1).check();
+  await click("选择技能目录…");
+  await settings.getByRole("button",{name:"应用更改"}).waitFor();
+  assert.ok(await boxes.nth(1).isChecked());
+  await click("选择技能目录…");
+  await settings.getByText("D:/自定义工具/.dsh/skills").waitFor();
+  assert.ok(await boxes.nth(1).isChecked());
+  assert.ok(!await boxes.nth(3).isChecked());
+  await boxes.nth(3).check();
   await click("应用更改");
   await settings.getByText(/设置已保存/).waitFor();
-  assert.deepEqual(await page.evaluate(()=>calls.at(-1)),{gemini:{action:"enable",revision:"b"}});
+  assert.deepEqual(await page.evaluate(()=>calls.at(-1)),{gemini:{action:"enable",revision:"b"},["folder-"+"a".repeat(64)]:{action:"enable",revision:"d"}});
   await settings.getByRole("button",{name:"关闭",exact:true}).click();
   await page.evaluate(()=>localStorage.setItem("testVersion","0.10.1-beta.4"));
   await page.reload();await invite.waitFor();

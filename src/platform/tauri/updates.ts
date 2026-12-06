@@ -9,7 +9,7 @@ import { tauriLinks } from "./links";
 
 export const tauriUpdates: SoftwareUpdateService = {
   appVersion: getVersion,
-  manageSkills: changes => invoke<SkillRow[]>("manage_skills", { changes }),
+  manageSkills: (changes, pick = false) => invoke<SkillRow[]>("manage_skills", { changes, pick }),
   companionStatus: () => invoke<Record<string, string>>("companion_status"),
   async check() {
     const currentVersion = await getVersion();

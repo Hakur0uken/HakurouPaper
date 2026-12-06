@@ -1,7 +1,9 @@
-export type SkillClient = "codex" | "claude" | "gemini" | "opencode" | "agents";
+export type SkillClient = "codex" | "claude" | "gemini" | "opencode" | "agents" | `folder-${string}`;
 export type SkillRow = {
   id: SkillClient;
-  status: "absent" | "current" | "eligible" | "custom" | "blocked";
+  status: "absent" | "current" | "eligible" | "custom" | "blocked" | "unmanaged";
+  label?: string;
+  directory?: string;
   revision?: string;
   backup?: string;
   failed?: boolean;
@@ -19,7 +21,7 @@ export type SoftwareUpdate = SoftwareUpdateInfo & {
 };
 export type SoftwareUpdateService = {
   appVersion: () => Promise<string>;
-  manageSkills: (changes: SkillChanges) => Promise<SkillRow[]>;
+  manageSkills: (changes: SkillChanges, pick?: boolean) => Promise<SkillRow[]>;
   companionStatus?: () => Promise<Record<string, string>>;
   check: () => Promise<{ currentVersion: string; update: SoftwareUpdate | null }>;
   openReleasePage: () => Promise<void>;

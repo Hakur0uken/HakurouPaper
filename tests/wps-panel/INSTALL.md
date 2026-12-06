@@ -1,23 +1,23 @@
 # 让本机 AI 安装 Hakurou Paper 的 WPS 版本管理插件
 
-适用于 Windows 桌面版 WPS 文字和演示。**Paper 0.10.1-beta.3** 的 ZIP 包含插件 **0.2.14** 和可选的 `hakurou-skills` Skill。初次配对先运行 Paper，之后点击 **Hakurou** 下的版本功能即可按需启动。
+适用于 Windows 桌面版 WPS 文字和演示。**Paper 0.10.1-beta.4** 的 ZIP 包含插件 **0.2.14** 和可选的 `hakurou-skills` Skill。初次配对先运行 Paper，之后点击 **Hakurou** 下的版本功能即可按需启动。
 
 ## 已安装用户优先用应用内更新
 
 在 Paper 里点「帮助 → 检查软件更新」并安装重启。Windows 安装版会核对已启用的 WPS 原版插件和已安装的原版 Skill，未安装的组件不会新增，有自定义内容的目录会保留。若使用便携版或首次安装，再按下文操作。升级需要 Node.js 18 以上，WPS 还需支持 7zip 的系统 tar。
 
-如有 WPS 授权提示，请本人核对组件名称和本机来源。保存文稿后完全退出并重开 WPS，检查文字和演示的「Hakurou → 版本历史」顶部是否显示 v0.2.14。原版 Skill 可在其目录运行 `node scripts/office-version.mjs --version`，预期为 `hakurou-skills 0.10.1-beta.3`。更新结果可在 Paper 的「帮助 → 检查软件更新」查看。若等待下载超时，请重启 Paper 后再打开 WPS。
+如有 WPS 授权提示，请本人核对组件名称和本机来源。保存文稿后完全退出并重开 WPS，检查文字和演示的「Hakurou → 版本历史」顶部是否显示 v0.2.14。原版 Skill 可在其目录运行 `node scripts/office-version.mjs --version`，预期为 `hakurou-skills 0.10.1-beta.3`。本次更新的是 Paper 的工具检测与目录选择，技能包版本保持不变。更新结果可在 Paper 的「帮助 → 检查软件更新」查看。若等待下载超时，请重启 Paper 后再打开 WPS。
 
 ## 从 GitHub 下载便携包
 
-0.10.1-beta.3 使用常规更新渠道。首次安装 WPS 插件时，需要在本机安装和配对。
+0.10.1-beta.4 使用常规更新渠道。首次安装 WPS 插件时，需要在本机安装和配对。
 
-插件安装脚本和界面资源在 [v0.10.1-beta.3](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.1-beta.3) 的 **[HakurouPaper-0.10.1-beta.3-Windows-x64.zip](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.3/HakurouPaper-0.10.1-beta.3-Windows-x64.zip)** 中。已有新版 Paper 时，只用 ZIP 里的安装资源，绑定已安装的程序。也可以独立使用包内的便携版。GitHub 自动生成的 Source code 压缩包只含源码。安装插件需要 Git、Node.js、npm 和联网获取依赖。
+插件安装脚本和界面资源在 [v0.10.1-beta.4](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.1-beta.4) 的 **[HakurouPaper-0.10.1-beta.4-Windows-x64.zip](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.4/HakurouPaper-0.10.1-beta.4-Windows-x64.zip)** 中。已有新版 Paper 时，只用 ZIP 里的安装资源，绑定已安装的程序。也可以独立使用包内的便携版。GitHub 自动生成的 Source code 压缩包只含源码。安装插件需要 Git、Node.js、npm 和联网获取依赖。
 
-从[同一发布页下载 SHA256SUMS.txt](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.3/SHA256SUMS.txt)，放在 ZIP 旁边，在该目录核对 SHA-256。
+从[同一发布页下载 SHA256SUMS.txt](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.4/SHA256SUMS.txt)，放在 ZIP 旁边，在该目录核对 SHA-256。
 
 ```powershell
-$zip = '.\HakurouPaper-0.10.1-beta.3-Windows-x64.zip'
+$zip = '.\HakurouPaper-0.10.1-beta.4-Windows-x64.zip'
 $checks = @(Get-Content -LiteralPath '.\SHA256SUMS.txt' -ErrorAction Stop | Where-Object { $_ -match '^[a-fA-F0-9]{64}  HakurouPaper-0\.10\.1-beta\.2-Windows-x64\.zip$' })
 if ($checks.Count -ne 1) { throw '缺少唯一对应的 ZIP 校验值' }
 $expected = $checks[0].Substring(0,64)
@@ -42,7 +42,7 @@ if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256 -ErrorAction Stop).Hash -n
 $portable = Test-Path -LiteralPath '.\HakurouPaper.exe' -PathType Leaf
 if ($portable) {
   $paperExe = (Resolve-Path -LiteralPath '.\HakurouPaper.exe').Path
-  if ((Get-Item -LiteralPath $paperExe).VersionInfo.ProductVersion -ne '0.10.1-beta.3') { throw '请核对便携测试版版本' }
+  if ((Get-Item -LiteralPath $paperExe).VersionInfo.ProductVersion -ne '0.10.1-beta.4') { throw '请核对便携测试版版本' }
 } else {
   git rev-parse --short HEAD
   if ($LASTEXITCODE) { throw '请使用可信的独立检出目录，或完整解压便携测试包' }
@@ -74,7 +74,7 @@ foreach ($file in $required) {
 
 ## 2. 启动带侧栏服务的 Paper
 
-**已安装或通过应用内更新升级**时，启动已安装的 0.10.1-beta.3。请勿同时启动 ZIP 内的便携程序。直接检查下方的配对文件和监听进程。
+**已安装或通过应用内更新升级**时，启动已安装的 0.10.1-beta.4。请勿同时启动 ZIP 内的便携程序。直接检查下方的配对文件和监听进程。
 
 **仅使用便携版**时，手动双击已核对版本的 `HakurouPaper.exe`，跳过编译步骤。若有旧程序在运行，请先保存并从托盘正常退出，以免占用同一端口。原文字和演示插件可沿用本机配对。已安装的插件会保留原启动路径。
 
@@ -108,7 +108,7 @@ if ($portable) {
   $listener = Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort 49338 -State Listen -ErrorAction Stop
   $paperExe = (Get-Process -Id $listener.OwningProcess -ErrorAction Stop).Path
   if (!$paperExe -or (Split-Path -Leaf $paperExe) -notmatch '^hakurou-?paper\.exe$' -or
-      (Get-Item -LiteralPath $paperExe).VersionInfo.ProductVersion -ne '0.10.1-beta.3') {
+      (Get-Item -LiteralPath $paperExe).VersionInfo.ProductVersion -ne '0.10.1-beta.4') {
     throw '请核对正在运行的 Paper 程序和版本'
   }
   Write-Output "即将配对的程序 $paperExe"
@@ -170,7 +170,7 @@ foreach ($name in 'HakurouPaperWriter','HakurouPaperSlides') {
 
 ## 可选的 AI 协同和移除
 
-**Paper 0.10.1-beta.3** 可直接打开「帮助 → AI 协作」选择本机工具，点击「应用更改」。取消勾选可移除该工具的原版技能。定制版默认保留，选择迁移前请阅读[备份说明](../../guides/software-updates.md#随主程序更新配套组件)。
+**Paper 0.10.1-beta.4** 可直接打开「帮助 → AI 协作」选择本机工具。若列表中没有需要的工具，点「选择技能目录…」，选中该工具的 `skills` 文件夹。勾选对应项后点击「应用更改」。取消勾选可移除该工具的原版技能。定制版默认保留，选择迁移前请阅读[备份说明](../../guides/software-updates.md#随主程序更新配套组件)。
 
 其他支持 Skill 的工具可手动安装已校验的 ZIP 中完整的 `skills/hakurou-skills` 目录。仓库源码中的同名目录仅含部分文件。已有旧版或同名技能时先确认差异并备份，保留本机配置。按客户端要求重新加载技能，无需添加全局提示词。
 

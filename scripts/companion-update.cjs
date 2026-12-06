@@ -236,10 +236,91 @@ function present(dir) {
   // A dangling link counts as occupied, never as an empty install location.
   return !!fs.lstatSync(dir,{throwIfNoEntry:false});
 }
-function inspectClient(root,data) {
+// Look at conventional user-level locations only. We check the layout, never
+// parse or execute third-party SKILL.md files and never search project trees.
+function folderId(root) {
+  return "folder-"+fingerprint({root:Buffer.from(path.resolve(root).toLowerCase())});
+}
+function skillLayout(root) {
+  const dir=path.join(root,"skills");
+  if(!present(dir) || !realDirectory(dir)) return false;
+  for(const item of fs.readdirSync(dir,{withFileTypes:true})) {
+    if(!item.isDirectory() || item.isSymbolicLink()) continue;
+    const file=path.join(dir,item.name,"SKILL.md");
+    if(fs.lstatSync(file,{throwIfNoEntry:false})?.isFile()) return true;
+  }
+  return false;
+}
+function discoverRoots(env,roots) {
+  const profile=env.USERPROFILE;
+  function scan(parent,hidden) {
+    try {
+      if(!realDirectory(parent)) return;
+      for(const entry of fs.readdirSync(parent,{withFileTypes:true})) {
+        if(!entry.isDirectory() || entry.isSymbolicLink() || (hidden && !entry.name.startsWith("."))) continue;
+        const root=path.join(parent,entry.name);
+        try { if(skillLayout(root)) roots.set(folderId(root),root); } catch { /* Inaccessible tool. */ }
+      }
+    } catch { /* Optional configuration location. */ }
+  }
+  scan(profile,true);
+  scan(path.join(profile,".config"),false);
+  for(const root of [env.DSH_HOME||path.join(profile,".dsh"),env.DSH_AGENTS_HOME]) {
+    if(root && path.isAbsolute(root)) roots.set(folderId(root),root);
+  }
+}
+// One record per explicitly enabled folder. Background updates never discover
+// or enroll new locations. A missing skills directory is never recreated.
+function registeredRoots(env,roots) {
+  const ids=new Set();
+  if(!env.LOCALAPPDATA) return ids;
+  const dir=path.join(env.LOCALAPPDATA,"com.hakurou.paper","skill-folders-v1");
+  let entries;
+  try {
+    if(!present(dir) || !realDirectory(dir)) return ids;
+    entries=fs.readdirSync(dir);
+  } catch { return ids; }
+  for(const name of entries) {
+    if(!/^folder-[0-9a-f]{64}\.json$/.test(name)) continue;
+    try {
+      const root=JSON.parse(regular(path.join(dir,name)));
+      if(typeof root!=="string" || !path.isAbsolute(root) || folderId(root)+".json"!==name) continue;
+      const id=folderId(root);
+      ids.add(id);
+      if(present(path.join(root,"skills")) && realDirectory(path.join(root,"skills"))) roots.set(id,root);
+    } catch { /* An inaccessible or edited record is not a write target. */ }
+  }
+  return ids;
+}
+function registration(env,root,enabled) {
+  if(!env.LOCALAPPDATA || !realDirectory(env.LOCALAPPDATA)) throw Error("Unavailable local data");
+  let dir=env.LOCALAPPDATA;
+  for(const name of ["com.hakurou.paper","skill-folders-v1"]) {
+    dir=path.join(dir,name);
+    if(!present(dir)) {
+      if(!enabled) return;
+      fs.mkdirSync(dir);
+    }
+    if(!realDirectory(dir)) throw Error("Unsafe settings folder");
+  }
+  const file=path.join(dir,folderId(root)+".json");
+  if(present(file)) {
+    const saved=JSON.parse(regular(file));
+    if(typeof saved!=="string" || folderId(saved)!==folderId(root)) throw Error("Unexpected registration");
+    if(!enabled) fs.unlinkSync(file);
+  } else if(enabled) fs.writeFileSync(file,JSON.stringify(root),{flag:"wx"});
+}
+function folderLabel(env,root) {
+  if(path.basename(root).toLowerCase()===".dsh" || root===env.DSH_HOME) return "DeepSeek Harness";
+  if(root===env.DSH_AGENTS_HOME) return "DeepSeek Harness · .agents";
+  return path.basename(root);
+}
+function inspectClient(root,data,extra=false) {
   const dir=path.join(root,"skills"), files={};
   if (!realDirectory(root) || (present(dir) && !realDirectory(dir))) throw Error("Unsafe root");
-  for(const name of knownSkills) {
+  // Independently installed template/MathType helpers can have their own build
+  // output. Never read, move or remove those helpers in a generic folder.
+  for(const name of extra?knownSkills.slice(0,2):knownSkills) {
     const folder=path.join(dir,name);
     if(present(folder)) files[name]=fingerprint(installed(folder));
   }
@@ -251,7 +332,7 @@ function inspectClient(root,data) {
     else status=name===skillName && hash===fingerprint(data.skill)?"current":"eligible";
   }
   const revision=fingerprint({state:Buffer.from(JSON.stringify([root,files]))});
-  return {dir,files,status,revision};
+  return {dir,files,status,revision,extra};
 }
 function changeSkill(root,data,before,action,move=fs.renameSync) {
   const {dir,files,status,revision}=before;
@@ -269,7 +350,7 @@ function changeSkill(root,data,before,action,move=fs.renameSync) {
       put(temp,data.skill);
       if(fingerprint(installed(temp))!==hash) throw Error("Staging failed");
     }
-    if(inspectClient(root,data).revision!==revision) throw Error("Changed during setup");
+    if(inspectClient(root,data,before.extra).revision!==revision) throw Error("Changed during setup");
     if(Object.keys(files).length) {
       if(keep) {
         if(!present(backups)) fs.mkdirSync(backups);
@@ -297,24 +378,35 @@ function changeSkill(root,data,before,action,move=fs.renameSync) {
   for(const {to,old} of moved) removeKnown(to,old);
   if(moved.length) fs.rmdirSync(backup);
 }
-// The UI may only send a delta keyed by the fixed client IDs and a snapshot token.
+// The UI may only send a delta keyed by known or rediscovered IDs and a snapshot token.
 // No paths or executable arguments are accepted from the webview.
 function manageSkills(data,env,changes=null,send=report) {
   const roots=clientRoots(env), auto=changes===null, rows=[], seen=new Set();
+  const registered=registeredRoots(env,roots);
+  if(!auto) {
+    discoverRoots(env,roots);
+    for(const root of JSON.parse(env.PAPER_PICKED_ROOTS||"[]")) {
+      if(typeof root==="string" && path.isAbsolute(root) && present(path.join(root,"skills")))
+        roots.set(folderId(root),root);
+    }
+  }
   if(!auto && (typeof changes!=="object" || Array.isArray(changes) ||
     Object.keys(changes).some(key=>!roots.has(key)))) throw Error("Unknown client");
   for(const [id,root] of roots) {
     const change=auto?null:changes[id];
+    const extra=id.startsWith("folder-");
+    const details=extra?{label:folderLabel(env,root),directory:path.join(root,"skills")}:{};
     let updating=false;
     try {
-      const key=path.normalize(root).toLowerCase();
+      const key=path.resolve(root).toLowerCase();
       if(!path.isAbsolute(root) || !present(root) || seen.has(key)) {
         if(change) throw Error("Client unavailable");
         continue;
       }
       seen.add(key);
-      let info=inspectClient(root,data);
+      let info=inspectClient(root,data,extra);
       if(auto) {
+        if(extra && !Object.hasOwn(info.files,skillName)) continue;
         if(info.status==="eligible") {
           updating=true;
           changeSkill(root,data,info,"update");
@@ -325,13 +417,24 @@ function manageSkills(data,env,changes=null,send=report) {
       let backup;
       if(change) {
         if(change.revision!==info.revision) throw Error("Stale selection");
-        backup=changeSkill(root,data,info,change.action);
-        info=inspectClient(root,data);
+        const enroll=extra && !registered.has(id) && change.action!=="disable";
+        if(enroll) registration(env,root,true);
+        try {
+          if(!(enroll && info.status==="current" && change.action==="update"))
+            backup=changeSkill(root,data,info,change.action);
+        } catch(error) {
+          if(enroll) registration(env,root,false);
+          throw error;
+        }
+        if(extra && change.action==="disable") registration(env,root,false);
+        info=inspectClient(root,data,extra);
+        if(enroll) registered.add(id);
       }
-      rows.push({id,status:info.status,revision:info.revision,backup});
+      const unmanaged=extra && !registered.has(id) && ["current","eligible"].includes(info.status);
+      rows.push({id,...details,status:unmanaged?"unmanaged":info.status,revision:info.revision,backup});
     } catch {
       if(auto) send(id,updating?"failed":"custom");
-      else rows.push({id,status:"blocked",failed:!!change});
+      else rows.push({id,...details,status:"blocked",failed:!!change});
     }
   }
   return rows;

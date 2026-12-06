@@ -5,6 +5,16 @@ use std::sync::Mutex;
 
 static STATUS: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
 
+fn valid_client(id: &str) -> bool {
+    matches!(id, "codex" | "claude" | "gemini" | "opencode" | "agents")
+        || id.strip_prefix("folder-").is_some_and(|hash| {
+            hash.len() == 64
+                && hash
+                    .bytes()
+                    .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+        })
+}
+
 #[derive(serde::Deserialize, serde::Serialize)]
 pub(crate) struct SkillChange {
     action: String,
@@ -15,16 +25,18 @@ pub(crate) struct SkillChange {
 pub(crate) async fn manage_skills(
     window: tauri::WebviewWindow,
     changes: BTreeMap<String, SkillChange>,
+    pick: Option<bool>,
 ) -> Result<serde_json::Value, String> {
     if window.label() != "main"
+        || (pick == Some(true) && !changes.is_empty())
+        || changes.len() > 64
         || changes.iter().any(|(id, change)| {
-            !matches!(
-                id.as_str(),
-                "codex" | "claude" | "gemini" | "opencode" | "agents"
-            ) || !matches!(
-                change.action.as_str(),
-                "enable" | "disable" | "update" | "migrate"
-            ) || change.revision.len() != 64
+            !valid_client(id)
+                || !matches!(
+                    change.action.as_str(),
+                    "enable" | "disable" | "update" | "migrate"
+                )
+                || change.revision.len() != 64
                 || !change.revision.bytes().all(|b| b.is_ascii_hexdigit())
         })
     {
@@ -32,9 +44,14 @@ pub(crate) async fn manage_skills(
     }
     #[cfg(all(windows, feature = "wps-panel"))]
     {
-        tauri::async_runtime::spawn_blocking(move || windows::skills(changes))
-            .await
-            .map_err(|_| "failed".to_string())?
+        tauri::async_runtime::spawn_blocking(move || {
+            if pick == Some(true) {
+                windows::pick_root(&window)?;
+            }
+            windows::skills(changes)
+        })
+        .await
+        .map_err(|_| "failed".to_string())?
     }
     #[cfg(not(all(windows, feature = "wps-panel")))]
     Err("unsupported".into())
@@ -55,6 +72,40 @@ mod windows {
         process::Stdio,
     };
     use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+    use tauri_plugin_dialog::DialogExt;
+    // Only the native chooser can add an arbitrary folder. The webview never
+    // supplies a filesystem path. Selection alone is limited to this process.
+    static PICKED: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+    pub(super) fn pick_root(window: &tauri::WebviewWindow) -> Result<(), String> {
+        let picked = window
+            .dialog()
+            .file()
+            .set_parent(window)
+            .blocking_pick_folder()
+            .ok_or("cancelled")?;
+        let dir = picked.into_path().map_err(|_| "folder")?;
+        if !dir.is_absolute()
+            || !dir
+                .file_name()
+                .is_some_and(|n| n.eq_ignore_ascii_case("skills"))
+            || !dir.is_dir()
+            || dir.is_symlink()
+        {
+            return Err("folder".into());
+        }
+        let root = dir.parent().ok_or("folder")?.to_path_buf();
+        if root.parent().is_none() || root.is_symlink() {
+            return Err("folder".into());
+        }
+        let mut roots = PICKED.lock().unwrap();
+        if !roots.contains(&root) {
+            if roots.len() >= 32 {
+                return Err("folder".into());
+            }
+            roots.push(root);
+        }
+        Ok(())
+    }
     const SCRIPT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/companion.cjs"));
     const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -146,12 +197,17 @@ mod windows {
             .env_remove("NODE_PATH")
             .env_remove("NODE_COMPILE_CACHE")
             .env_remove("PAPER_SKILLS_REQUEST")
+            .env_remove("PAPER_PICKED_ROOTS")
             .env("PAPER_UPDATE_EXE", exe)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
         if let Some(value) = request {
             command.env("PAPER_SKILLS_REQUEST", value);
+            command.env(
+                "PAPER_PICKED_ROOTS",
+                serde_json::to_string(&*PICKED.lock().unwrap()).map_err(|_| "folder")?,
+            );
         }
         let mut child = command.spawn().map_err(|_| "node")?;
         child
@@ -278,7 +334,15 @@ mod windows {
                     }
                 }
             }
-            if !has_components() {
+            let has_extra = fs::read_dir(dir.join("skill-folders-v1")).is_ok_and(|entries| {
+                entries.flatten().any(|e| {
+                    e.file_name()
+                        .to_str()
+                        .and_then(|s| s.strip_suffix(".json"))
+                        .is_some_and(|id| id.starts_with("folder-") && valid_client(id))
+                })
+            });
+            if !has_extra && !has_components() {
                 return;
             }
             set("components", "checking");
@@ -305,3 +369,18 @@ mod windows {
 }
 #[cfg(all(windows, feature = "wps-panel"))]
 pub(crate) use windows::start;
+
+#[test]
+fn skill_ids_never_accept_paths() {
+    assert!(valid_client("codex"));
+    assert!(valid_client(&format!("folder-{}", "a".repeat(64))));
+    for bad in [
+        "folder-../../skills",
+        "folder-",
+        "C:/skills",
+        ".dsh",
+        "folder-00",
+    ] {
+        assert!(!valid_client(bad));
+    }
+}
