@@ -6,7 +6,7 @@ const packages=path.join(__dirname,"tooling","node_modules");
 const sdk=path.join(packages,"wpsjs","src","lib");
 const home=path.join(process.env.LOCALAPPDATA,"com.hakurou.paper.wps-versions");
 const addons=[["HakurouPaperWriter","wps"],["HakurouPaperSlides","wpp"]];
-const version="0.2.14";
+const version="0.2.15";
 const icons=["history","changes","full","commit","push","fetch","copyAI"].map(id=>"images/"+id+".svg");
 const assets=["ribbon.xml","index.html","main.js","copy-ai.js","panel.html","panel.css","compare.js","panel.js",...icons];
 const current=a=>a.online==="false"&&a.version===version;
@@ -90,16 +90,19 @@ function build(base,url,files,executable){
   }
 }
 async function main(){
-  const mode=process.argv[2], before=await status();
+  const mode=process.argv[2];
+  const selected=process.argv.includes("--slides-only")?addons.filter(([,type])=>type==="wpp"):addons;
+  const readSelected=async()=> (await status()).filter(a=>selected.some(([name])=>a.name===name));
+  const before=await readSelected();
   report(before);
   if(mode==="--status")return;
   if(!["--install","--remove","--resume"].includes(mode))throw Error("选择 --status、--install、--resume 或 --remove");
   const remove=mode==="--remove";
   if(before.some(a=>!/^http:\/\/127\.0\.0\.1:60158\/[a-f0-9]{48}\/HakurouPaper(Writer|Slides)\.7z$/.test(a.url)||
-    !["0.1.0","0.2.0","0.2.1","0.2.2","0.2.3","0.2.4","0.2.5","0.2.6","0.2.7","0.2.8","0.2.9","0.2.10","0.2.11","0.2.12","0.2.13",version].includes(a.version)||a.online!=="false"))throw Error("发现不同来源或版本的同名组件，请先核对，未改动。");
-  if(remove&&!before.length || !remove&&before.filter(ready).length===2)return;
+    !["0.1.0","0.2.0","0.2.1","0.2.2","0.2.3","0.2.4","0.2.5","0.2.6","0.2.7","0.2.8","0.2.9","0.2.10","0.2.11","0.2.12","0.2.13","0.2.14",version].includes(a.version)||a.online!=="false"))throw Error("发现不同来源或版本的同名组件，请先核对，未改动。");
+  if(remove&&!before.length || !remove&&before.filter(ready).length===selected.length)return;
   const previous=remove?new Map():pendingPackages(before);
-  const resume=mode==="--resume"||!remove&&before.filter(current).length===2;
+  const resume=mode==="--resume"||!remove&&before.filter(current).length===selected.length;
   if(resume&&!previous.size){console.log("没有等待下载的新版组件。");return;}
   const files=new Map(), prefix="/"+randomBytes(24).toString("hex")+"/";
   const server=http.createServer((req,res)=>{
@@ -142,7 +145,7 @@ async function main(){
     page.on("pageerror",e=>console.log("安装页面",e.message.slice(0,90)));
     await page.goto(url+"publish.html");
     await page.waitForFunction(()=>document.querySelectorAll(".addonItem").length>=2,null,{timeout:10000});
-    for(const [name,type] of addons){
+    for(const [name,type] of selected){
       const existing=before.find(a=>a.name===name);
       if(remove?!existing:existing&&current(existing))continue;
       const done=async()=>{const item=(await status()).find(a=>a.name===name);return remove?!item:!!item&&current(item)};
@@ -170,15 +173,15 @@ async function main(){
       await wait(500);
     }
     await wait(2000);
-    const after=await status();report(after);
+    const after=await readSelected();report(after);
     if(!remove&&after.some(current)){
       const installed=()=>after.filter(current).every(ready);
-      if(!installed())console.log("请在 5 分钟内打开 WPS 文字和演示，以便下载新版组件。");
+      if(!installed())console.log(selected.length===1?"请在 5 分钟内重开 WPS 演示，以便下载新版组件。":"请在 5 分钟内打开 WPS 文字和演示，以便下载新版组件。");
       for(let i=0;i<300&&!installed();i++)await wait(1000);
       console.log("离线文件已就绪",installed());
       if(!installed())throw Error("登记已完成，离线包尚未全部下载。请运行 resume-download.cjs 并打开 WPS 文字和演示。");
     }
-    if(remove?after.length!==0:after.filter(current).length!==2)throw Error("WPS 未确认全部新版组件状态，稍后可再次检查。");
+    if(remove?after.length!==0:after.filter(current).length!==selected.length)throw Error("WPS 未确认全部新版组件状态，稍后可再次检查。");
   }finally{
     if(browser)await browser.close();
     server.close();

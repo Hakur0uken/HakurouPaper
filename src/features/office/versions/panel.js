@@ -424,10 +424,9 @@ function openWide(){
   try{
     const app=window.Application||window.wps;
     const url=new URL("panel.html",location.href);
-    url.searchParams.set("mode",only?"changes":"full");url.searchParams.set("wide","1");
+    url.searchParams.set("mode",only?"changes":"full");
     for(const [key,value] of Object.entries(selection))if(value)url.searchParams.set(key,value);
-    const scale=window.devicePixelRatio||1;
-    app.ShowDialog(url.href,document.querySelector(".brand").textContent+" · 版本对比",Math.floor(Math.min(1160,screen.availWidth*.88)*scale),Math.floor(Math.min(800,screen.availHeight*.82)*scale),false);
+    if(!HakurouOpenComparison(app,url))throw Error("dialog unavailable");
   }catch(_){alertBar("此窗口不支持放大，可在侧栏内继续查看。",true);}
 }
 function showCompare(){
