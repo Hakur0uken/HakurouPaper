@@ -17,6 +17,9 @@ function store(data=state){
   }};
 }
 const create=["create",file,"--message","补充答辩说明"];
+test("Skill version is available without Paper or a document",async()=>{
+  assert.equal(await run(["--version"],assert.fail,assert.fail),"hakurou-paper 0.10.1-beta.2");
+});
 const current={...state,canPanelCommit:true,documentChanged:true};
 test("before and after: add an unversioned document, reuse matching content, then record one revision",async()=>{
   let modified=true, checks=0;

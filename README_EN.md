@@ -8,12 +8,13 @@ Your files keep their original format. Local Git history lets you record a versi
 
 ## Download and install
 
-[0.10.1-beta.1](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.1-beta.1) is available through the regular update channel. The version number retains the beta label.
+[0.10.1-beta.2](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.1-beta.2) is available through the regular update channel. The version number retains the beta label.
 
 - **Updating Paper** — Choose **Help → Check for updates**, download the update, then install and restart.
-- **First installation** — [Download the Windows x64 installer](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.1/HakurouPaper_0.10.1-beta.1_x64-setup.exe). The Markdown editor works independently of WPS.
-- **WPS Writer or Presentation** — [Download the ZIP with the add-ins and Skill](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.1/HakurouPaper-0.10.1-beta.1-Windows-x64.zip) and follow the [pairing guide in Chinese](tests/wps-panel/INSTALL.md). Update the add-ins and Skill separately from Paper.
-- **Editing with AI** — In WPS add-in 0.2.12, click **Hakurou → 复制给 AI**, paste the line into your AI chat and describe the edit. The updated Skill checks for a matching local version and records changes after editing.
+- **First installation** — [Download the Windows x64 installer](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.2/HakurouPaper_0.10.1-beta.2_x64-setup.exe). The Markdown editor works independently of WPS.
+- **Existing add-ins and Skills** — The installed Windows app updates recognized, unmodified components on restart and preserves local customizations. Review any WPS prompts. Save your work and reopen WPS to check for `v0.2.13` at the top of the history panel.
+- **First-time WPS or AI setup** — [Download the ZIP with the add-ins and Skill](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.2/HakurouPaper-0.10.1-beta.2-Windows-x64.zip) and follow the [pairing guide in Chinese](tests/wps-panel/INSTALL.md).
+- **Editing with AI** — In WPS add-in 0.2.13, click **Hakurou → 复制给 AI**, paste the line into your AI chat and describe the edit. The updated Skill checks for a matching local version and records changes after editing.
 
 If you use an AI that can run commands on your computer, you can give it this request.
 

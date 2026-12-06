@@ -1,12 +1,13 @@
 # HakurouPaper 测试版上手清单
 
-**Windows x64 · Paper 0.10.1-beta.1 · WPS 文字与演示 0.2.12**
+**Windows x64 · Paper 0.10.1-beta.2 · WPS 文字与演示 0.2.13**
 
 有一份测试稿就可以参加。选你平常用的编辑器，先试下表中对应的一行。遇到问题时，记下复现步骤和你看见的结果。
 
 ## 第一次打开
 
-- **安装或更新 Paper**。已有 0.9.1 可在「帮助 → 检查软件更新」升级到 0.10.1-beta.1。首次使用可在 [GitHub 发布页](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.1-beta.1) 下载安装程序。WPS 插件需另外下载同页 ZIP，按[安装指南](../tests/wps-panel/INSTALL.md)核对 SHA-256 并配对。
+- **安装或更新 Paper**。在「帮助 → 检查软件更新」升级到 0.10.1-beta.2。重启后，已安装且未自定义的组件会随 Windows 安装版更新。首次使用可在 [GitHub 发布页](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.1-beta.2) 下载安装程序，另按[安装指南](../tests/wps-panel/INSTALL.md)安装需要的组件。
+- **验证联动升级**。先不要手动安装 ZIP。升级后看「帮助 → 检查软件更新」中各组件的结果。保存并完全重开 WPS，分别查看文字和演示的「Hakurou → 版本历史」顶部是否显示 v0.2.13。在原版 Skill 目录运行 `node scripts/office-version.mjs --version` 应得到 `hakurou-paper 0.10.1-beta.2`。自定义版本应保留原样。
 - **检查运行环境**。Windows 需要 WebView2，版本管理需要 Git。便携包未附带 Pandoc，导出 Word 时需要另行安装。
 - **只写 Markdown**。打开 Paper 就能开始，无需安装 WPS 插件。要测试 WPS，请再完成下方配对。
 

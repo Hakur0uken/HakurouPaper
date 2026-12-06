@@ -1,0 +1,230 @@
+//! A signed Paper build carries its own component sources. Never run a script
+//! from the downloaded ZIP, a WPS directory or a user's AI configuration.
+use std::collections::BTreeMap;
+use std::sync::Mutex;
+
+static STATUS: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
+
+#[tauri::command]
+pub(crate) fn companion_status() -> BTreeMap<String, String> {
+    STATUS.lock().unwrap().clone()
+}
+
+#[cfg(all(windows, feature = "wps-panel"))]
+mod windows {
+    use super::*;
+    use std::{
+        fs,
+        io::{BufRead, BufReader, Write},
+        path::{Path, PathBuf},
+        process::Stdio,
+    };
+    use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+    const SCRIPT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/companion.cjs"));
+    const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+    fn has_components() -> bool {
+        // Markdown-only installations do not need Node or the WPS relay.
+        let skills = [
+            ("CODEX_HOME", "skills/hakurou-paper"),
+            ("CLAUDE_CONFIG_DIR", "skills/hakurou-paper"),
+            ("USERPROFILE", ".codex/skills/hakurou-paper"),
+            ("USERPROFILE", ".claude/skills/hakurou-paper"),
+            ("USERPROFILE", ".agents/skills/hakurou-paper"),
+            ("USERPROFILE", ".gemini/skills/hakurou-paper"),
+            ("USERPROFILE", ".config/opencode/skills/hakurou-paper"),
+        ];
+        if skills.iter().any(|(var, sub)| {
+            std::env::var_os(var)
+                .map(PathBuf::from)
+                .is_some_and(|p| p.is_absolute() && p.join(sub).is_dir())
+        }) {
+            return true;
+        }
+        std::env::var_os("APPDATA")
+            .and_then(|base| fs::read_dir(PathBuf::from(base).join("kingsoft/wps/jsaddons")).ok())
+            .is_some_and(|entries| {
+                entries.flatten().any(|entry| {
+                    let name = entry.file_name();
+                    let name = name.to_string_lossy();
+                    name.starts_with("HakurouPaperWriter_")
+                        || name.starts_with("HakurouPaperSlides_")
+                })
+            })
+    }
+
+    fn node() -> Option<PathBuf> {
+        // Avoid resolving an executable relative to a document or the working directory.
+        let mut dirs = Vec::new();
+        if let Some(p) = std::env::var_os("ProgramFiles") {
+            dirs.push(PathBuf::from(p).join("nodejs"));
+        }
+        if let Some(p) = std::env::var_os("NVM_SYMLINK") {
+            dirs.push(PathBuf::from(p));
+        }
+        dirs.extend(std::env::split_paths(
+            &std::env::var_os("PATH").unwrap_or_default(),
+        ));
+        dirs.into_iter()
+            .filter(|d| d.is_absolute() && d.to_string_lossy().as_bytes().get(1) == Some(&b':'))
+            .map(|d| d.join("node.exe"))
+            .find(|p| p.is_file())
+    }
+    fn page_url(path: &str) -> Option<tauri::Url> {
+        let token = path.strip_prefix('/')?.strip_suffix("/publish.html")?;
+        if token.len() != 48 || !token.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return None;
+        }
+        format!("http://127.0.0.1:60158{path}").parse().ok()
+    }
+    fn save(cache: &Path) {
+        let now = super::companion_status();
+        let retry = now
+            .values()
+            .any(|s| matches!(s.as_str(), "failed" | "pending" | "deferred" | "checking"));
+        let temp = cache.with_file_name(format!("companions-{}.tmp", uuid::Uuid::new_v4()));
+        let Ok(mut file) = fs::File::create_new(&temp) else {
+            return;
+        };
+        let ok = serde_json::to_writer(&mut file, &(VERSION, !retry, now)).is_ok();
+        drop(file);
+        if !ok || fs::rename(&temp, cache).is_err() {
+            let _ = fs::remove_file(temp);
+        }
+    }
+    fn set(component: &str, status: &str) {
+        STATUS
+            .lock()
+            .unwrap()
+            .insert(component.into(), status.into());
+    }
+    fn run(app: &AppHandle, exe: &Path, cache: &Path) -> Result<(), Box<dyn std::error::Error>> {
+        let node = node().ok_or("Node unavailable")?;
+        let mut child = crate::hidden_process_command(node.as_os_str())
+            .args(["--input-type=commonjs", "-"])
+            .current_dir(exe.parent().ok_or("application directory")?)
+            .env_remove("NODE_OPTIONS")
+            .env_remove("NODE_PATH")
+            .env_remove("NODE_COMPILE_CACHE")
+            .env("PAPER_UPDATE_EXE", exe)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()?;
+        child.stdin.take().ok_or("stdin")?.write_all(SCRIPT)?;
+        let mut window: Option<tauri::WebviewWindow> = None;
+        for line in BufReader::new(child.stdout.take().ok_or("stdout")?)
+            .lines()
+            .map_while(Result::ok)
+        {
+            let Ok(msg) = serde_json::from_str::<serde_json::Value>(&line) else {
+                continue;
+            };
+            let (Some(key), Some(status)) = (msg["component"].as_str(), msg["status"].as_str())
+            else {
+                continue;
+            };
+            match key {
+                "relay" if status == "wake" => {
+                    let _ = tauri_plugin_opener::open_url(
+                        "ksoWPSCloudSvr://start=RelayHttpServer",
+                        None::<&str>,
+                    );
+                }
+                "page" => {
+                    let Some(url) = page_url(status) else {
+                        continue;
+                    };
+                    if let Some(old) = window.take() {
+                        let _ = old.destroy();
+                    }
+                    let allowed = url.clone();
+                    // An external, unprivileged localhost page. No Tauri capabilities.
+                    window = WebviewWindowBuilder::new(
+                        app,
+                        format!("companion-{}", uuid::Uuid::new_v4()),
+                        WebviewUrl::External(url),
+                    )
+                    .visible(false)
+                    .focused(false)
+                    .skip_taskbar(true)
+                    .on_navigation(move |next| next == &allowed)
+                    .build()
+                    .ok();
+                }
+                "codex" | "agents" | "claude" | "gemini" | "opencode" | "wps" | "wpp"
+                | "wpsAddons" | "components" => {
+                    if key == "wps" || key == "wpp" {
+                        if let Some(old) = window.take() {
+                            let _ = old.destroy();
+                        }
+                    }
+                    set(key, status);
+                    save(cache);
+                }
+                _ => {}
+            }
+        }
+        if let Some(old) = window {
+            let _ = old.destroy();
+        }
+        if !child.wait()?.success() {
+            return Err("Companion update failed".into());
+        }
+        Ok(())
+    }
+
+    pub(crate) fn start(app: &AppHandle) {
+        if cfg!(debug_assertions) || app.config().identifier != "com.hakurou.paper" {
+            return;
+        }
+        let (Ok(exe), Ok(dir)) = (std::env::current_exe(), app.path().app_local_data_dir()) else {
+            return;
+        };
+        // Development and portable builds must not take over an installed copy.
+        if !exe.with_file_name("uninstall.exe").is_file() || dir.is_symlink() {
+            return;
+        }
+        let cache = dir.join("companion-status-v1.json");
+        let app = app.clone();
+        std::thread::spawn(move || {
+            if fs::create_dir_all(&dir).is_err() {
+                return;
+            }
+            if let Ok(bytes) = fs::read(&cache) {
+                if let Ok((version, true, info)) =
+                    serde_json::from_slice::<(String, bool, BTreeMap<String, String>)>(&bytes)
+                {
+                    if version == VERSION {
+                        *STATUS.lock().unwrap() = info;
+                        return;
+                    }
+                }
+            }
+            if !has_components() {
+                return;
+            }
+            set("components", "checking");
+            if run(&app, &exe, &cache).is_err() {
+                set("components", "failed");
+            }
+            STATUS.lock().unwrap().retain(|_, v| v != "checking");
+            save(&cache);
+        });
+    }
+    #[test]
+    fn confined_deployment_page() {
+        let path = format!("/{}/publish.html", "a".repeat(48));
+        assert!(page_url(&path).is_some());
+        for bad in [
+            "//host/publish.html",
+            "/arbitrary",
+            "https://example.com",
+            &format!("{path}?x"),
+        ] {
+            assert!(page_url(bad).is_none());
+        }
+    }
+}
+#[cfg(all(windows, feature = "wps-panel"))]
+pub(crate) use windows::start;

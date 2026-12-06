@@ -3,6 +3,8 @@
 body,h2,p{margin:0}header,.brand,.line,nav,.stats{display:flex;align-items:center;gap:8px}
 header,.line{justify-content:space-between}header{background:var(--paper);padding:12px 16px;border-bottom:1px solid var(--hair)}
 .brand{font:600 18px Georgia,serif;color:var(--ink);white-space:nowrap}.brand img{border-radius:5px}
+.addon-version{margin-right:auto;font:12px "Segoe UI",sans-serif;color:var(--muted);white-space:nowrap}
+@container (max-width:255px){.addon-version{display:none}}
 button,input,select{font:inherit;line-height:1.5;max-width:100%;border:1px solid #d4d1c9;background:var(--paper);color:var(--ink);padding:6px 11px;border-radius:3px;min-width:0}
 button{font-size:13px;font-weight:500;cursor:pointer}button:hover{background:#edf0eb;border-color:#a8b9a7}button:focus-visible,summary:focus-visible,input:focus,select:focus{outline:2px solid #6f8d72;outline-offset:1px}
 button:disabled{opacity:.55;cursor:default}.link{background:none;border:0;color:var(--green);padding:4px 3px}.primary{background:#54715a;color:#f8f7f4;border-color:#4f6d55}

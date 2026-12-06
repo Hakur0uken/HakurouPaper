@@ -1,4 +1,4 @@
-# Hakurou Paper · WPS 版本管理试用版 0.2.12
+# Hakurou Paper · WPS 版本管理试用版 0.2.13
 
 ## 复制给 AI
 

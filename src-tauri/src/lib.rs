@@ -22,6 +22,7 @@ use std::os::windows::process::CommandExt;
 use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
 
 mod git;
+mod companion;
 mod agent;
 mod git_accounts;
 mod remote_git;
@@ -1001,12 +1002,15 @@ pub fn run() {
                 if let Err(error) = agent::start(app.handle()) { eprintln!("Local agent bridge unavailable: {error}"); }
                 #[cfg(all(windows, feature = "wps-panel"))]
                 if let Err(error) = wps_reader::start(app.handle()) { eprintln!("WPS history unavailable: {error}"); }
+                #[cfg(all(windows, feature = "wps-panel"))]
+                companion::start(app.handle());
             }
             Ok(())
         })
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
+            companion::companion_status,
             open_requests::take_open_markdown_requests,
             open_requests::open_document_window,
             agent::take_agent_requests,

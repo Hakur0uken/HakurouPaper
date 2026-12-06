@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { resolve, join, win32 } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const usage = "office-version.mjs history FILE [--offset N] | status FILE | init FILE [--saved] | create FILE --message TEXT [--nickname NAME] [--saved]";
+const usage = "office-version.mjs --version | history FILE [--offset N] | status FILE | init FILE [--saved] | create FILE --message TEXT [--nickname NAME] [--saved]";
 const endpoint = "http://127.0.0.1:49338/paper/v2/versions";
 const aad = Buffer.from("hakurou:wps:versions:v2");
 async function send(document, params) {
@@ -44,6 +44,7 @@ function checkOpen(file) {
 
 export async function run(args, request=send, check=checkOpen) {
   const [action,file,...rest]=args;
+  if(action==="--version"&&args.length===1)return "hakurou-paper 0.10.1-beta.2";
   if(!action||action==="--help")return usage;
   if(!["status","history","init","create"].includes(action)||!file)throw Error(usage);
   if(!/^[a-z]:[\\/]/i.test(file)||file.slice(2).includes(":")||/[\x00-\x1f]/.test(file)||!/\.(docx?|pptx?|wps|dps)$/i.test(file))throw Error("请指定本地 Word 或 PPT 文件的完整路径。");

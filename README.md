@@ -8,12 +8,13 @@ HakurouPaper 是一款本地优先的文档编辑和版本管理工具。你可�
 
 ## 下载与安装
 
-[0.10.1-beta.1](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.1-beta.1) 已通过常规更新渠道发布，版本号保留 beta 标记。
+[0.10.1-beta.2](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.1-beta.2) 已通过常规更新渠道发布，版本号保留 beta 标记。
 
 - **升级主程序**　打开「帮助 → 检查软件更新」，下载后按提示安装并重启。
-- **首次安装**　[下载 Windows x64 安装程序](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.1/HakurouPaper_0.10.1-beta.1_x64-setup.exe)。只编辑 Markdown 时，无需安装 WPS 插件。
-- **使用 WPS 文字或演示**　[下载插件与 Skill 的 ZIP](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.1/HakurouPaper-0.10.1-beta.1-Windows-x64.zip)，按[安装指南](tests/wps-panel/INSTALL.md)配对。主程序更新不会自动替换 WPS 插件和 Skill。
-- **让 AI 修改当前文稿**　安装 0.2.12 插件后，点「Hakurou → 复制给 AI」，粘贴并补充修改要求。新版 `hakurou-paper` Skill 会检查改前版本，改后按需留版。未保存时先询问。
+- **首次安装**　[下载 Windows x64 安装程序](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.2/HakurouPaper_0.10.1-beta.2_x64-setup.exe)。只编辑 Markdown 时，无需安装 WPS 插件。
+- **已安装插件或 Skill**　升级 Windows 安装版并重启后，Paper 会[同步更新已安装的原版组件](guides/software-updates.md#随主程序更新配套组件)，保留自定义版本。按 WPS 提示完成授权，保存并重开 WPS 后，在「Hakurou → 版本历史」顶部核对 `v0.2.13`。
+- **首次使用 WPS 或 AI 协作**　[下载插件与 Skill 的 ZIP](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.2/HakurouPaper-0.10.1-beta.2-Windows-x64.zip)，按[安装指南](tests/wps-panel/INSTALL.md)配对。只使用 Markdown 无需这一步。
+- **让 AI 修改当前文稿**　安装 0.2.13 插件后，点「Hakurou → 复制给 AI」，粘贴并补充修改要求。新版 `hakurou-paper` Skill 会检查改前版本，改后按需留版。未保存时先询问。
 
 如果你的 AI 能在本机运行命令，把下面这句话发给它即可。
 

@@ -1,10 +1,22 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { platform } from "../../platform";
 import type { SoftwareUpdateController, UpdateState } from "./controller";
 import type { SoftwareUpdateText } from "./text";
 import "./softwareUpdate.css";
 
 export function SoftwareUpdateDialog({ state, controller, text, block }: { state: UpdateState; controller: SoftwareUpdateController; text: SoftwareUpdateText; block: "unsaved" | "busy" | null }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const [companions, setCompanions] = useState<Record<string,string>>({});
+  useEffect(() => {
+    if (!state.open || !platform.updates.companionStatus) return;
+    let active = true;
+    const refresh = () => void platform.updates.companionStatus?.().then(value => {
+      if (active) setCompanions(value);
+    }).catch(() => {});
+    refresh();
+    const timer = window.setInterval(refresh, 2500);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [state.open]);
   const installing = state.phase === "installing";
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -28,6 +40,11 @@ export function SoftwareUpdateDialog({ state, controller, text, block }: { state
       {state.phase === "downloading" && <div className="software-update-progress"><p>{text.downloading} {percent === undefined ? `${(state.downloaded / 1024 / 1024).toFixed(1)} MB` : `${percent}%`}</p><progress aria-label={text.downloading} max={100} value={percent} /></div>}
       {state.phase === "ready" && <p>{text.ready}</p>}
       {installing && <p>{text.installing}</p>}
+      {Object.entries(companions).map(([name, status]) => {
+        const detail = text.companionResults[status];
+        const label = text.companionNames[name];
+        return detail && label ? <p key={name}>{label} · {detail}</p> : null;
+      })}
     </div>
     {state.update?.kind === "manual" && <p>{text.manual}</p>}
     {state.update?.kind === "in-app" && <p className="software-update-help">{text.installHelp}</p>}

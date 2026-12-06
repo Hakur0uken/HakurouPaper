@@ -1,4 +1,5 @@
 import { getVersion } from "@tauri-apps/api/app";
+import { invoke } from "@tauri-apps/api/core";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { gt, valid } from "semver";
 import { relaunch } from "@tauri-apps/plugin-process";
@@ -7,6 +8,7 @@ import type { SoftwareUpdateService } from "../updateTypes";
 import { tauriLinks } from "./links";
 
 export const tauriUpdates: SoftwareUpdateService = {
+  companionStatus: () => invoke<Record<string, string>>("companion_status"),
   async check() {
     const currentVersion = await getVersion();
     let checkedUpdate: Update | null;

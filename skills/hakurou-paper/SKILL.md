@@ -7,6 +7,8 @@ description: "本机 Word、PPT、PowerPoint 或 WPS 文档的阅读、修改、
 
 ## Word 和 PPT 的 Git 版本
 
+核验本机 Skill 版本时，运行 `node "<本 Skill 目录>/scripts/office-version.mjs" --version`。此命令不读取文稿，也不需要启动 Paper。
+
 修改已启用 Hakurou Paper 版本管理的本机 Word 或 PPT 时，默认在改前和改后留本地版本，无需用户另说“创建版本”。只读、讨论、用户要求不保存或不留版时不执行自动留版。只处理指定文稿，不上传。下文 `versions` 代表 `node "<本 Skill 目录>/scripts/office-version.mjs"`，需要 Windows、Node 18+ 和运行中的 Paper 版本服务，支持 DOCX、PPTX、DOC、PPT、WPS 和 DPS。
 
 1. 先用下方 COM `-Check` 核对唯一可写的原窗口。改前有未保存内容时，**先问用户是否保存当前修改并留版**，等答复再动手。用户同意后通过该对象 `Save()` 并复核路径和保存状态。用户选择不保存时保留草稿，说明无法为内存稿留版。

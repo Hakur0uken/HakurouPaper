@@ -6,6 +6,7 @@ export type SoftwareUpdate = SoftwareUpdateInfo & {
   close: () => Promise<void>;
 };
 export type SoftwareUpdateService = {
+  companionStatus?: () => Promise<Record<string, string>>;
   check: () => Promise<{ currentVersion: string; update: SoftwareUpdate | null }>;
   openReleasePage: () => Promise<void>;
 };

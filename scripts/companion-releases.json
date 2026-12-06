@@ -1,0 +1,20 @@
+[
+  {
+    "version": "0.2.9",
+    "skill": "c684da80dd66ad7a0227fab4250ca750b2d1d03abf103849510466894eb3d8ad",
+    "wps": "56a7459126aaadd5e4c7626cd23c42e6c1619563ae64be2f96bbc95f6f80fe9d",
+    "wpp": "41abace0b7a68a93aa7ecfadf98f69fce01ca2a4791492644b674229700b7141"
+  },
+  {
+    "version": "0.2.12",
+    "skill": "7784b314029672991f35bf07404996be7d58ac930023ff1f4ac3c2489a0ed276",
+    "wps": "4bb5c64e1609320dea9c8cc4c75f0bad3c52ae201f52279199285480c94ba585",
+    "wpp": "200b5dafd340b483fa31bf44c4556b5c7efb23cec2b4237ab645f6a05a3e01a1"
+  },
+  {
+    "version": "0.2.13",
+    "skill": "e6e051da58f68eb39356c24e1a5175fe72046e0d27db49d668cc833e7072616a",
+    "wps": "39efad56349d344b0376ef8eac4e801f5c710ac8d0b52230a9180e623965e2fe",
+    "wpp": "e5e5b427972c2789f9aca7b08f7d411d89b775734480774c4ccae2986e1f21c8"
+  }
+]

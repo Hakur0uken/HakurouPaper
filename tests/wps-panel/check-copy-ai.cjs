@@ -65,6 +65,7 @@ async function main(){
       assert.equal(result.alerts.length,6);assert.deepEqual(result.manual,[result.copies[2][1]]);
       assert.equal(result.ok,false);assert.equal(result.remaining,0);
       await page.goto(file("panel.html"));
+      assert.equal(await page.locator(".addon-version").innerText(),"v"+version);
       await page.locator("#copyAI").click({timeout:4000});
       assert.equal(await page.locator("#copyAI").innerText(),"已复制");
       assert.deepEqual(await page.evaluate(()=>copies),[[["text/plain"],ref]]);
