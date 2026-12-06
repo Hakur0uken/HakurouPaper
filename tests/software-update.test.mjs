@@ -40,15 +40,56 @@ test("startup is quiet when current or offline, while manual checks show a resul
     assert.equal(controller.snapshot().open, true);
   }
 });
-test("startup finds an update; Later and manual checks reuse it without repeat requests", async () => {
-  const f = fixture();
+test("manual check in a running tray session can skip the earlier beta", async () => {
+  const f = fixture({version:"0.10.1-beta.1"});
+  const next = fixture({version:"0.10.1-beta.2"});
+  f.service.check = async () => ({ currentVersion:"0.10.0-beta.1", update: ++f.counts.checks === 1 ? f.update : next.update });
   await f.controller.check(false);
   assert.equal(f.controller.snapshot().open, true);
+  assert.equal(f.controller.snapshot().update.version, "0.10.1-beta.1");
   f.controller.dismiss();
   assert.equal(f.controller.snapshot().open, false);
-  await f.controller.check(true);
+  await f.controller.check(false);
   assert.equal(f.counts.checks, 1);
+  await f.controller.check(true);
+  assert.equal(f.counts.checks, 2);
+  assert.equal(f.counts.closes, 1);
+  assert.equal(f.controller.snapshot().update.version, "0.10.1-beta.2");
   assert.equal(f.controller.snapshot().open, true);
+  await f.controller.download();
+  assert.equal(f.counts.downloads, 0);
+  assert.equal(next.counts.downloads, 1);
+});
+test("a verified download survives refresh failure and same-version checks but is replaced by a newer offer", async () => {
+  const f=fixture(), same=fixture(), newer=fixture({version:"0.8.7"});
+  await f.controller.check(true);
+  await f.controller.download();
+  f.service.check=async()=>{throw Error("offline")};
+  await f.controller.check(true);
+  assert.equal(f.controller.snapshot().phase,"ready");
+  assert.equal(f.controller.snapshot().problem,"check");
+  f.service.check=same.service.check;
+  await f.controller.check(true);
+  assert.equal(same.counts.closes,1);
+  assert.equal(f.counts.closes,0);
+  assert.equal(f.controller.snapshot().downloaded,10);
+  f.service.check=newer.service.check;
+  await f.controller.check(true);
+  assert.equal(f.counts.closes,1);
+  assert.equal(f.controller.snapshot().phase,"available");
+  assert.equal(f.controller.snapshot().downloaded,0);
+  await f.controller.install();
+  assert.equal(f.counts.installs+newer.counts.installs,0);
+});
+test("a withdrawn offer is cleared and cannot be downloaded",async()=>{
+  const f=fixture();
+  await f.controller.check(false);
+  f.service.check=async()=>({currentVersion:"0.8.5",update:null});
+  await f.controller.check(true);
+  assert.equal(f.counts.closes,1);
+  assert.equal(f.controller.snapshot().update,null);
+  await f.controller.download();
+  assert.equal(f.counts.downloads,0);
 });
 test("manual check joins an in-flight startup check and dismissing it stays closed", async () => {
   const f = fixture(), pending = deferred();

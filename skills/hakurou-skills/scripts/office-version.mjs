@@ -44,7 +44,7 @@ function checkOpen(file) {
 
 export async function run(args, request=send, check=checkOpen) {
   const [action,file,...rest]=args;
-  if(action==="--version"&&args.length===1)return "hakurou-paper 0.10.1-beta.2";
+  if(action==="--version"&&args.length===1)return "hakurou-skills 0.10.1-beta.3";
   if(!action||action==="--help")return usage;
   if(!["status","history","init","create"].includes(action)||!file)throw Error(usage);
   if(!/^[a-z]:[\\/]/i.test(file)||file.slice(2).includes(":")||/[\x00-\x1f]/.test(file)||!/\.(docx?|pptx?|wps|dps)$/i.test(file))throw Error("请指定本地 Word 或 PPT 文件的完整路径。");

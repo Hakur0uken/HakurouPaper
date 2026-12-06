@@ -8,17 +8,18 @@ Your files keep their original format. Local Git history lets you record a versi
 
 ## Download and install
 
-[0.10.1-beta.2](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.1-beta.2) is available through the regular update channel. The version number retains the beta label.
+[0.10.1-beta.3](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.1-beta.3) is available through the regular update channel. The version number retains the beta label.
 
 - **Updating Paper** — Choose **Help → Check for updates**, download the update, then install and restart.
-- **First installation** — [Download the Windows x64 installer](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.2/HakurouPaper_0.10.1-beta.2_x64-setup.exe). The Markdown editor works independently of WPS.
-- **Existing add-ins and Skills** — The installed Windows app updates recognized, unmodified components on restart and preserves local customizations. Review any WPS prompts. Save your work and reopen WPS to check for `v0.2.13` at the top of the history panel.
-- **First-time WPS or AI setup** — [Download the ZIP with the add-ins and Skill](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.2/HakurouPaper-0.10.1-beta.2-Windows-x64.zip) and follow the [pairing guide in Chinese](tests/wps-panel/INSTALL.md).
-- **Editing with AI** — In WPS add-in 0.2.13, click **Hakurou → 复制给 AI**, paste the line into your AI chat and describe the edit. The updated Skill checks for a matching local version and records changes after editing.
+- **First installation** — [Download the Windows x64 installer](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.3/HakurouPaper_0.10.1-beta.3_x64-setup.exe). The Markdown editor works independently of WPS.
+- **Existing add-ins and Skills** — The installed Windows app updates recognized, unmodified components on restart and preserves local customizations. Review any WPS prompts. Save your work and reopen WPS to check for `v0.2.14` at the top of the history panel.
+- **AI setup** — Choose your tools under **Help → AI Collaboration**. Requires Node.js 18 or later.
+- **First-time WPS setup** — [Download the Windows x64 ZIP](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.3/HakurouPaper-0.10.1-beta.3-Windows-x64.zip) and follow the [pairing guide in Chinese](tests/wps-panel/INSTALL.md).
+- **Editing with AI** — In WPS add-in 0.2.14, click **Hakurou → 复制给 AI**, paste the line into your AI chat and describe the edit. The updated Skill checks for a matching local version and records changes after editing.
 
 If you use an AI that can run commands on your computer, you can give it this request.
 
-> Follow the installation guide linked from https://github.com/Hakur0uken/HakurouPaper to install or update Paper and both WPS add-ins. If supported, also install or update the hakurou-paper Skill, preserving local customizations. Reuse the installed version of Paper when available. Let me review security prompts. Test version creation, comparison and recovery on temporary documents in Writer and Presentation. Keep all files local.
+> Follow the installation guide linked from https://github.com/Hakur0uken/HakurouPaper to install or update Paper and both WPS add-ins. If supported, also install or update the hakurou-skills Skill, preserving local customizations. Reuse the installed version of Paper when available. Let me review security prompts. Test version creation, comparison and recovery on temporary documents in Writer and Presentation. Keep all files local.
 
 ## Compare versions by file type
 
@@ -90,13 +91,13 @@ Remote collaboration is experimental. Markdown supports reviewing fetched change
 
 ## Work with a local AI
 
-The editor and version tools work independently of an AI. For assisted workflows, pick the tool that fits the task.
+The editor and version tools work independently of AI. Windows builds bundle [Hakurou Skills](skills/hakurou-skills/SKILL.md). Paper offers setup once per version. You can always return to **Help → AI Collaboration** to change your selection or back up and migrate custom copies.
 
 | Task | Tool |
 | --- | --- |
 | Shorten a paragraph in an unsaved Markdown draft | [Local CLI](guides/live-collaboration.md) for live, undoable edits |
-| Edit a presentation or check its history | The [Hakurou Paper Skill](skills/hakurou-paper/SKILL.md) connects to the open document. It asks before saving existing unsaved edits, reuses matching versions and records changes locally. See [setup](tests/wps-panel/INSTALL.md#可选的-ai-协同和移除). |
-| Export a document using a custom Word template | [Word template export Skill](skills/hakurou-word-template-export/SKILL.md) for mapping and validation. MathType conversion requires Word and the corresponding local components. |
+| Edit a presentation or check its history | [Native Office collaboration](skills/hakurou-skills/references/office.md) connects to the open document, asks before saving existing edits and records local versions. |
+| Export a document using a custom Word template | [Word template export](skills/hakurou-skills/references/word-template.md) uses .NET 8 SDK and Pandoc. [MathType conversion](skills/hakurou-skills/references/mathtype.md) requires Word, MathType and Python. |
 
 ## Testing and development
 

@@ -31,22 +31,45 @@ export class SoftwareUpdateController {
   async check(manual: boolean) {
     if (this.disposed) return;
     if (manual) this.set({ open: true });
-    if (this.operation || this.update) return;
+    if (this.operation || this.state.phase === "installing" || (!manual && this.update)) return;
+    // A tray session can outlive several releases. Manual checks must query the feed.
+    const previous = this.update;
+    const ready = this.state.phase === "ready";
+    const oldInfo = this.state.update;
     this.operation = "check";
     this.notifyOnResult = true;
-    this.set({ phase: "checking", problem: undefined });
+    this.set({ phase: "checking", update: null, problem: undefined });
     try {
       const result = await this.service.check();
-      if (this.disposed) { await result.update?.close(); return; }
+      if (this.disposed) {
+        if (result.update !== previous) await result.update?.close();
+        return;
+      }
+      if (ready && previous && result.update?.version === previous.version && result.update.kind === previous.kind) {
+        if (result.update !== previous) void result.update.close().catch(() => {});
+        this.set({ phase: "ready", update: oldInfo });
+        return;
+      }
+      if (previous && previous !== result.update) void previous.close().catch(() => {});
       this.update = result.update;
       this.set({
+        downloaded: 0, total: undefined,
         currentVersion: result.currentVersion,
         update: result.update ? { version: result.update.version, notes: result.update.notes, date: result.update.date, kind: result.update.kind } : null,
         phase: result.update ? "available" : "current",
         open: this.state.open || (this.notifyOnResult && Boolean(result.update)),
       });
-    } catch { this.set({ phase: "error", problem: "check" }); }
-    finally { this.operation = null; }
+    } catch {
+      if (ready) this.set({ phase: "ready", update: oldInfo, problem: "check" });
+      else {
+        this.update = null;
+        if (!this.disposed) void previous?.close().catch(() => {});
+        this.set({ phase: "error", problem: "check" });
+      }
+    } finally {
+      if (this.disposed) void previous?.close().catch(() => {});
+      this.operation = null;
+    }
   }
   async download() {
     if (this.disposed || this.operation || !this.update || this.update.kind !== "in-app" || this.state.phase !== "available") return;

@@ -1,0 +1,20 @@
+.ai-invite {
+  position: fixed; right: 18px; bottom: 42px; z-index: 35; width: min(320px, calc(100vw - 36px));
+  box-sizing: border-box; display: grid; gap: 5px; padding: 16px 18px;
+  background: #fbfcf8; border: 1px solid #d6d9d0; border-radius: 9px;
+  color: #647160; font: 12px/1.55 "Microsoft YaHei", sans-serif; box-shadow: 0 6px 30px #1929171a;
+}
+.ai-invite strong { font-size: 15px; color: #353d35; }
+.ai-invite footer { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+.ai-invite button { color: inherit; background: transparent; border: none; padding: 6px 11px; font: inherit; border-radius: 5px; cursor: pointer; }
+.ai-invite button:hover { background: #e7ecdf; }
+.ai-invite button.is-primary { background: #526d54; color: white; }
+.ai-tools { border: 1px solid #dce2d6; border-radius: 7px; overflow: hidden; }
+.ai-tools label { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 11px 13px; cursor: pointer; }
+.ai-tools label + label { border-top: 1px solid #e3e8de; }
+.ai-tools label:has(:checked) { background: #edf2e8; }
+.ai-tools label:hover { background: #f2f4ed; }
+.ai-tools input { margin: 0; width: 16px; height: 16px; accent-color: #526d54; }
+.ai-tools small, .ai-state { display: block; font-size: 11px; color: #657360; }
+.ai-settings footer button:first-child { margin-right: auto; }
+.ai-backup { user-select: text; overflow-wrap: anywhere; font-size: 12px; }

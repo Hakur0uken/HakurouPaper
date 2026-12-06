@@ -35,10 +35,22 @@ function components(read = disk) {
   const labels = JSON.parse(read("src/features/version-control/versionLabels.json")).zh;
   templates["version-ui.js"] = Buffer.from("window.HakurouVersionUI="+JSON.stringify(labels)+";");
   const skill = {
-    "SKILL.md": read("skills/hakurou-paper/SKILL.md"),
+    "scripts/hakurou-agent.mjs": read("scripts/hakurou-agent.mjs"),
+    "scripts/mathtype_official_batch.py": read("src-tauri/tools/mathtype_official_batch.py"),
     "scripts/office.ps1": read("src-tauri/src/office.ps1"),
-    "scripts/office-version.mjs": read("skills/hakurou-paper/scripts/office-version.mjs"),
   };
+  for (const file of ["SKILL.md","scripts/office-version.mjs","references/markdown.md",
+    "references/office.md","references/word-template.md","references/mathtype.md"]) {
+    skill[file]=read("skills/hakurou-skills/"+file);
+  }
+  // Explicit source allowlist. No bin/obj outputs, private templates or user settings.
+  for (const file of ["Hakurou.WordTemplatePoc.csproj","NuGet.Config","Program.cs","Models/Contracts.cs",
+    ...["CapabilityReporter","DocxFragmentImporter","FixtureBuilder","PackageComparer",
+      "PackageValidationService","RegressionSuite","RoundtripService","SemanticMarkdownParser",
+      "TemplateAnalyzer","TemplateAnchors","TemplateRenderer","WindowsWordValidationService"]
+      .map(name=>"Services/"+name+".cs")]) {
+    skill["template/"+file]=read("skills/hakurou-word-template-export/"+file);
+  }
   return {version, names, skill, templates};
 }
 
@@ -66,7 +78,9 @@ function worker(read = disk) {
   return [
     '"use strict";', 'const {createHash}=require("node:crypto");', fingerprint.toString(), render.toString(),
     read("scripts/companion-update.cjs").toString(),
-    "start(" + JSON.stringify({...data, baseline}) + ").catch(()=>report('components','failed'));",
+    "start(JSON.parse(require('node:zlib').gunzipSync(Buffer.from('" +
+      require("node:zlib").gzipSync(JSON.stringify({...data,baseline})).toString("base64") +
+      "','base64')))).catch(()=>report('components','failed'));",
   ].join("\n");
 }
 

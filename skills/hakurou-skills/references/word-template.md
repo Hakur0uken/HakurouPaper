@@ -1,14 +1,12 @@
----
-name: hakurou-word-template-export
-description: "Export a HakurouPaper Markdown manuscript into a supplied DOCX template through deterministic OOXML anchors, explicit template mapping, and package validation. Use for experimental high-fidelity academic Word-template export or validating a new template; do not use for ordinary untemplated Word export or when the template's content mapping is ambiguous."
----
+# Word 模板导出（实验功能）
 
-# Hakurou Word Template Export Skill
-
-This directory is the project-local implementation of the **Hakurou Word
-Template Export Skill**. `SKILL.md` is its reusable Agent entry point; the
-.NET 8 code alongside it is a deterministic supporting helper, not a separate
-generic tool. It deliberately leaves the existing Pandoc provider untouched.
+先读取 Markdown 最新稿。仅在用户指定 DOCX 模板时使用。需要 .NET 8 SDK 和 Pandoc。
+把 Skill 内的 `template` 源码目录复制到任务临时目录后在副本中构建和运行，避免将 bin、obj 写入 Skill。
+在仓库开发环境，源码位于 `skills/hakurou-word-template-export`。
+始终使用模板副本及独立输出路径。先检查锚点，标题、摘要、正文各需一个有效的块级锚点。
+缺失或歧义时请用户明确映射，仅修改工作副本并再次检查。保留分节、页眉页脚和列布局。
+以 Markdown 所在目录为 workingDirectory，以便解析相对图片路径。核验输出报告后再交付，
+注明有损样式或未做的视觉检查。用户需要 MathType 时另读 [转换说明](mathtype.md)。
 
 Use this Skill only for experimental, high-fidelity Word-template delivery.
 For normal “按当前样式导出”, use HakurouPaper's ordinary Word export instead.

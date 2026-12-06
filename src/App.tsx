@@ -18,6 +18,7 @@ import { useAgentBridge } from "./collaboration/useAgentBridge";
 import { featureRegistry, releaseHistoricalAssetsForDocument, releaseRevisionDataForDocument, RenderedRevisionViewer, VersionDiffViewer, type FeatureDocumentContext } from "./features";
 import { updateWorkingDirectory } from "./features/remote-sync/workflows";
 import { useSoftwareUpdate } from "./features/software-update/useSoftwareUpdate";
+import { AiCollaboration, useAiCollaboration } from "./features/ai-collaboration/AiCollaboration";
 import { SoftwareUpdateDialog } from "./features/software-update/SoftwareUpdateDialog";
 import { uiText, type UiLanguage, type UiText } from "./i18n";
 import { OutlineRailIcon } from "./ui/RailIcons";
@@ -580,6 +581,7 @@ function App() {
     [activeTabId, tabs],
   );
   const text = uiText[language];
+  const ai = useAiCollaboration(language);
   const softwareUpdate = useSoftwareUpdate(startupReady, () =>
     repositoryOperationRef.current ? "busy" :
       tabsRef.current.some((tab) => tab.isDirty || tab.externalChange) ? "unsaved" : null);
@@ -1373,7 +1375,7 @@ function App() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (softwareUpdate.controller.snapshot().open) return;
+      if (softwareUpdate.controller.snapshot().open || ai.open) return;
       if (!event.isComposing && !activeVersionComparison && (event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "m") { event.preventDefault(); setSourceMode((mode) => !mode); }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") { event.preventDefault(); void handleSave(); }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "n") { event.preventDefault(); createNewDocument(); }
@@ -1381,7 +1383,7 @@ function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [createNewDocument, handleOpen, handleSave, softwareUpdate.controller, activeVersionComparison]);
+  }, [createNewDocument, handleOpen, handleSave, softwareUpdate.controller, activeVersionComparison, ai.open]);
 
   useEffect(() => {
     let disposed = false;
@@ -1647,6 +1649,7 @@ function App() {
               {openMenu === "help" && <div className="app-menu-popup">
                 <button type="button" onClick={() => invokeMenuAction(() => createNewDocument(true))}>{text.welcomeExample}</button>
                 <button type="button" onClick={() => invokeMenuAction(() => void softwareUpdate.controller.check(true))}>{text.softwareUpdate.menu}</button>
+                <button type="button" onClick={() => invokeMenuAction(ai.show)}>{ai.title}</button>
                 <span className="app-menu-separator" />
                 <button type="button" onClick={() => invokeMenuAction(() => window.alert(text.aboutMessage))}>{text.about}</button>
               </div>}
@@ -1769,7 +1772,8 @@ function App() {
             <span>{text.documentStats(countWords(activeDocument.content), activeDocument.content.trim().length)}</span>
           </span>
         </footer>
-        <SoftwareUpdateDialog state={softwareUpdate.state} controller={softwareUpdate.controller} text={text.softwareUpdate} block={updateInstallationBlock} />
+        <AiCollaboration ai={ai} paused={softwareUpdate.state.open || externalChangeDialogVisible || !!openMenu} />
+        <SoftwareUpdateDialog state={softwareUpdate.state} controller={softwareUpdate.controller} text={text.softwareUpdate} block={updateInstallationBlock} paused={ai.open} />
         {externalChangeDialogVisible && activeDocument.externalChange && <div className="close-confirm-backdrop" role="presentation">
           <section className="close-confirm-dialog external-change-dialog" role="dialog" aria-modal="true" aria-labelledby="external-change-title">
             <h2 id="external-change-title">{text.externalChangeDetected}</h2>

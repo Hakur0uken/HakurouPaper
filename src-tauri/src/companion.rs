@@ -5,6 +5,41 @@ use std::sync::Mutex;
 
 static STATUS: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
 
+#[derive(serde::Deserialize, serde::Serialize)]
+pub(crate) struct SkillChange {
+    action: String,
+    revision: String,
+}
+
+#[tauri::command]
+pub(crate) async fn manage_skills(
+    window: tauri::WebviewWindow,
+    changes: BTreeMap<String, SkillChange>,
+) -> Result<serde_json::Value, String> {
+    if window.label() != "main"
+        || changes.iter().any(|(id, change)| {
+            !matches!(
+                id.as_str(),
+                "codex" | "claude" | "gemini" | "opencode" | "agents"
+            ) || !matches!(
+                change.action.as_str(),
+                "enable" | "disable" | "update" | "migrate"
+            ) || change.revision.len() != 64
+                || !change.revision.bytes().all(|b| b.is_ascii_hexdigit())
+        })
+    {
+        return Err("invalid".into());
+    }
+    #[cfg(all(windows, feature = "wps-panel"))]
+    {
+        tauri::async_runtime::spawn_blocking(move || windows::skills(changes))
+            .await
+            .map_err(|_| "failed".to_string())?
+    }
+    #[cfg(not(all(windows, feature = "wps-panel")))]
+    Err("unsupported".into())
+}
+
 #[tauri::command]
 pub(crate) fn companion_status() -> BTreeMap<String, String> {
     STATUS.lock().unwrap().clone()
@@ -26,18 +61,21 @@ mod windows {
     fn has_components() -> bool {
         // Markdown-only installations do not need Node or the WPS relay.
         let skills = [
-            ("CODEX_HOME", "skills/hakurou-paper"),
-            ("CLAUDE_CONFIG_DIR", "skills/hakurou-paper"),
-            ("USERPROFILE", ".codex/skills/hakurou-paper"),
-            ("USERPROFILE", ".claude/skills/hakurou-paper"),
-            ("USERPROFILE", ".agents/skills/hakurou-paper"),
-            ("USERPROFILE", ".gemini/skills/hakurou-paper"),
-            ("USERPROFILE", ".config/opencode/skills/hakurou-paper"),
+            ("CODEX_HOME", "skills"),
+            ("CLAUDE_CONFIG_DIR", "skills"),
+            ("USERPROFILE", ".codex/skills"),
+            ("USERPROFILE", ".claude/skills"),
+            ("USERPROFILE", ".agents/skills"),
+            ("USERPROFILE", ".gemini/skills"),
+            ("USERPROFILE", ".config/opencode/skills"),
         ];
         if skills.iter().any(|(var, sub)| {
-            std::env::var_os(var)
-                .map(PathBuf::from)
-                .is_some_and(|p| p.is_absolute() && p.join(sub).is_dir())
+            std::env::var_os(var).map(PathBuf::from).is_some_and(|p| {
+                p.is_absolute()
+                    && ["hakurou-paper", "hakurou-skills"]
+                        .iter()
+                        .any(|name| p.join(sub).join(name).is_dir())
+            })
         }) {
             return true;
         }
@@ -98,20 +136,59 @@ mod windows {
             .unwrap()
             .insert(component.into(), status.into());
     }
-    fn run(app: &AppHandle, exe: &Path, cache: &Path) -> Result<(), Box<dyn std::error::Error>> {
-        let node = node().ok_or("Node unavailable")?;
-        let mut child = crate::hidden_process_command(node.as_os_str())
+    fn worker(exe: &Path, request: Option<&str>) -> Result<std::process::Child, String> {
+        let node = node().ok_or("node")?;
+        let mut command = crate::hidden_process_command(node.as_os_str());
+        command
             .args(["--input-type=commonjs", "-"])
             .current_dir(exe.parent().ok_or("application directory")?)
             .env_remove("NODE_OPTIONS")
             .env_remove("NODE_PATH")
             .env_remove("NODE_COMPILE_CACHE")
+            .env_remove("PAPER_SKILLS_REQUEST")
             .env("PAPER_UPDATE_EXE", exe)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()?;
-        child.stdin.take().ok_or("stdin")?.write_all(SCRIPT)?;
+            .stderr(Stdio::null());
+        if let Some(value) = request {
+            command.env("PAPER_SKILLS_REQUEST", value);
+        }
+        let mut child = command.spawn().map_err(|_| "node")?;
+        child
+            .stdin
+            .take()
+            .ok_or("stdin")?
+            .write_all(SCRIPT)
+            .map_err(|_| "failed")?;
+        Ok(child)
+    }
+    pub(super) fn skills(
+        changes: BTreeMap<String, SkillChange>,
+    ) -> Result<serde_json::Value, String> {
+        let request = serde_json::to_string(&changes).map_err(|_| "invalid")?;
+        let exe = std::env::current_exe().map_err(|_| "failed")?;
+        let out = worker(&exe, Some(&request))?
+            .wait_with_output()
+            .map_err(|_| "failed")?;
+        let rows: Vec<serde_json::Value> =
+            serde_json::from_slice(&out.stdout).map_err(|_| "node")?;
+        if !out.status.success() {
+            return Err("failed".into());
+        }
+        if !changes.is_empty() {
+            let mut status = STATUS.lock().unwrap();
+            for row in &rows {
+                if let Some(id) = row["id"].as_str() {
+                    if changes.contains_key(id) && row["status"] != "blocked" {
+                        status.remove(id);
+                    }
+                }
+            }
+        }
+        Ok(serde_json::Value::Array(rows))
+    }
+    fn run(app: &AppHandle, exe: &Path, cache: &Path) -> Result<(), Box<dyn std::error::Error>> {
+        let mut child = worker(exe, None)?;
         let mut window: Option<tauri::WebviewWindow> = None;
         for line in BufReader::new(child.stdout.take().ok_or("stdout")?)
             .lines()

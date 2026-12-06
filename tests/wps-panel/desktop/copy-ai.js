@@ -19,7 +19,7 @@ window.HakurouCopyAI=(function(){
     const versionable=/\.(docx?|wps|pptx?|dps)$/i.test(path);
     const edit=(readonly==null?"先核对读写权限，":"")+"勿直接写盘。改前有未保存内容先问我，"+
       (versionable?"查当前稿的本地版本，缺则补建，改后有变化再保存并留一版，不上传。":"保留原有修改。");
-    return {path,text:'Hakurou Paper｜优先用 hakurou-paper Skill，通过 WPS COM 连接已打开的 "'+path+'"，'+(readonly?"文档只读，仅查看。":edit)};
+    return {path,text:'Hakurou Paper｜优先用 Hakurou Skills（hakurou-skills），通过 WPS COM 连接已打开的 "'+path+'"，'+(readonly?"文档只读，仅查看。":edit)};
   }
   function copySelection(text){
     // Ribbon callbacks can run in a hidden webview without clipboard permission.

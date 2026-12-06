@@ -4,7 +4,7 @@ import type { SoftwareUpdateController, UpdateState } from "./controller";
 import type { SoftwareUpdateText } from "./text";
 import "./softwareUpdate.css";
 
-export function SoftwareUpdateDialog({ state, controller, text, block }: { state: UpdateState; controller: SoftwareUpdateController; text: SoftwareUpdateText; block: "unsaved" | "busy" | null }) {
+export function SoftwareUpdateDialog({ state, controller, text, block, paused }: { state: UpdateState; controller: SoftwareUpdateController; text: SoftwareUpdateText; block: "unsaved" | "busy" | null; paused?: boolean }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [companions, setCompanions] = useState<Record<string,string>>({});
   useEffect(() => {
@@ -20,9 +20,9 @@ export function SoftwareUpdateDialog({ state, controller, text, block }: { state
   const installing = state.phase === "installing";
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (state.open && dialog && !dialog.open) dialog.showModal();
+    if (state.open && !paused && dialog && !dialog.open) dialog.showModal();
     if (!state.open && dialog?.open) dialog.close();
-  }, [state.open]);
+  }, [state.open, paused]);
   const error = state.problem ? {
     check: text.checkFailed, download: text.downloadFailed, install: text.installFailed,
     unsaved: text.saveFirst, busy: text.busy, open: text.openFailed,
@@ -52,7 +52,7 @@ export function SoftwareUpdateDialog({ state, controller, text, block }: { state
     {error && !(state.phase === "ready" && block === state.problem) && <p className="software-update-error" role="alert">{error}</p>}
     <footer>
       <button type="button" disabled={installing} onClick={() => controller.dismiss()}>{state.update ? text.later : text.close}</button>
-      {(state.phase === "error" || state.phase === "current") && <button type="button" onClick={() => void controller.check(true)}>{text.retry}</button>}
+      {["error", "current", "available", "ready"].includes(state.phase) && <button type="button" onClick={() => void controller.check(true)}>{text.retry}</button>}
       {(state.phase === "error" || state.problem || state.update?.kind === "manual") && !installing && <button type="button" onClick={() => void controller.openReleasePage()}>{text.releasePage}</button>}
       {state.phase === "available" && state.update?.kind === "in-app" && <button type="button" className="is-primary" onClick={() => void controller.download()}>{text.download}</button>}
       {state.phase === "ready" && <button type="button" className="is-primary" disabled={Boolean(block)} onClick={() => void controller.install()}>{text.install}</button>}

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { run } from "../../skills/hakurou-paper/scripts/office-version.mjs";
+import { run } from "../../skills/hakurou-skills/scripts/office-version.mjs";
 
 const file="C:\\论文 [A]\\答辩 初稿.pptx";
 const clean={location:file,dirty:false,readOnly:false};
@@ -18,7 +18,7 @@ function store(data=state){
 }
 const create=["create",file,"--message","补充答辩说明"];
 test("Skill version is available without Paper or a document",async()=>{
-  assert.equal(await run(["--version"],assert.fail,assert.fail),"hakurou-paper 0.10.1-beta.2");
+  assert.equal(await run(["--version"],assert.fail,assert.fail),"hakurou-skills 0.10.1-beta.3");
 });
 const current={...state,canPanelCommit:true,documentChanged:true};
 test("before and after: add an unversioned document, reuse matching content, then record one revision",async()=>{

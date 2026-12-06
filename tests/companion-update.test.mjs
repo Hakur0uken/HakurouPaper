@@ -11,7 +11,7 @@ const {components,hashes,fingerprint,render,worker}=require("../scripts/companio
 const mod={exports:{}};
 compileFunction(fs.readFileSync(new URL("../scripts/companion-update.cjs",import.meta.url),"utf8"),
   ["module","require","fingerprint","render"])(mod,require,fingerprint,render);
-const {upgradeSkill,put,installed,paired,updateWps,checkAddon,plan}=mod.exports;
+const {manageSkills,changeSkill,inspectClient,put,installed,paired,updateWps,checkAddon,plan}=mod.exports;
 const windows=process.platform==="win32";
 function fixture(t){
   const root=fs.mkdtempSync(path.join(os.tmpdir(),"Paper-Companions-"));
@@ -31,7 +31,9 @@ function fixture(t){
   const row={name,addonType:type,version:from,online:"false",enable:"true",url:"http://127.0.0.1:60158/"+"a".repeat(48)+"/"+name+".7z"};
   const location=path.join(dir,name+"_"+from);
   put(location,{...render(previous.templates,type),"pair.js":pair});
-  return {root,previous,data,skill:path.join(root,"hakurou-paper"),opt,pair,row,location,c:{name,type,from,marker:path.join(home,"marker")}};
+  const codex=path.join(root,".codex"), env={USERPROFILE:root};
+  fs.mkdirSync(path.join(codex,"skills"),{recursive:true});
+  return {root,previous,data,env,codex,skill:path.join(codex,"skills","hakurou-skills"),opt,pair,row,location,c:{name,type,from,marker:path.join(home,"marker")}};
 }
 test("release inputs and packaged worker agree",()=>{
   const result=hashes(components());
@@ -41,16 +43,22 @@ test("release inputs and packaged worker agree",()=>{
   assert.doesNotThrow(()=>compileFunction(text));
 });
 test("no first install, exact stock upgrade, repeated runs are inert",t=>{
-  const {previous,data,skill}=fixture(t);
-  assert.equal(upgradeSkill(skill,data),"absent");
+  const {previous,data,skill,env}=fixture(t);
+  const run=()=>{const log=[];manageSkills(data,env,null,(id,s)=>log.push([id,s]));return log;};
+  assert.deepEqual(run(),[]);
   assert.equal(fs.existsSync(skill),false);
-  put(skill,previous.skill);
-  assert.equal(upgradeSkill(skill,data),"updated");
+  const old=path.join(path.dirname(skill),"hakurou-paper");
+  put(old,previous.skill);
+  assert.deepEqual(run(),[["codex","updated"]]);
+  assert.equal(fs.existsSync(old),false);
   assert.equal(fingerprint(installed(skill)),fingerprint(data.skill));
-  assert.equal(upgradeSkill(skill,data),"current");
+  assert.deepEqual(run(),[["codex","current"]]);
 });
 test("edits, missing files, extra scripts and links are never overwritten",t=>{
-  const {root,previous,data,skill}=fixture(t);
+  const {root,previous,data,skill,env}=fixture(t);
+  function upgradeSkill(){
+    let state;manageSkills(data,env,null,(id,s)=>{state=s});return state;
+  }
   put(skill,previous.skill);
   fs.writeFileSync(path.join(skill,"extra.md"),"custom");
   assert.equal(upgradeSkill(skill,data),"custom");
@@ -62,20 +70,69 @@ test("edits, missing files, extra scripts and links are never overwritten",t=>{
   fs.unlinkSync(file);
   assert.equal(upgradeSkill(skill,data),"custom");
   fs.writeFileSync(file,previous.skill["SKILL.md"]);
-  const link=path.join(root,"other-skill");
+  const link=path.join(path.dirname(skill),"hakurou-paper");
   fs.symlinkSync(skill,link,windows?"junction":"dir");
   assert.equal(upgradeSkill(link,data),"custom");
+  fs.unlinkSync(link);
   fs.linkSync(file,path.join(root,"other.md"));
   assert.equal(upgradeSkill(skill,data),"custom");
 });
 test("an interrupted skill replacement restores the previous directory",t=>{
-  const {previous,data,skill}=fixture(t);
+  const {previous,data,skill,codex}=fixture(t);
   put(skill,previous.skill);
-  assert.throws(()=>upgradeSkill(skill,data,(src,to)=>{
+  assert.throws(()=>changeSkill(codex,data,inspectClient(codex,data),"update",(src,to)=>{
     if(to===skill) throw Error("busy");
     fs.renameSync(src,to);
   }),/busy/);
   assert.equal(fingerprint(installed(skill)),fingerprint(previous.skill));
+});
+test("one choice per detected client, stale selections rejected, no automatic re-install",t=>{
+  const {root,data,env,skill}=fixture(t);
+  fs.mkdirSync(path.join(root,".claude"));
+  const list=()=>manageSkills(data,env,{});
+  const [first,second]=list();
+  assert.deepEqual([first.id,second.id],["codex","claude"]);
+  assert.equal(first.status,"absent");
+  const enable={codex:{action:"enable",revision:first.revision}};
+  const rows=manageSkills(data,env,enable);
+  assert.equal(rows[0].status,"current");
+  assert.equal(rows[1].status,"absent");
+  assert.equal(fs.existsSync(path.join(root,".claude","skills")),false);
+  assert.equal(manageSkills(data,env,enable)[0].failed,true);
+  assert.equal(fingerprint(installed(skill)),fingerprint(data.skill));
+  assert.throws(()=>manageSkills(data,env,{"../other":{action:"enable"}}));
+  assert.equal(manageSkills(data,env,{codex:{action:"disable",revision:rows[0].revision}})[0].status,"absent");
+  manageSkills(data,env,null,assert.fail);
+  assert.equal(fs.existsSync(skill),false);
+});
+test("a custom legacy suite needs explicit migration and is backed up intact",t=>{
+  const {data,env,skill}=fixture(t);
+  const names=["hakurou-paper","hakurou-word-template-export","hakurou-mathtype-batch"];
+  for(const name of names) put(path.join(path.dirname(skill),name),{"SKILL.md":Buffer.from(name)});
+  manageSkills(data,env,null,(_,s)=>assert.equal(s,"custom"));
+  const [old]=manageSkills(data,env,{});
+  assert.equal(old.status,"custom");
+  const act=action=>manageSkills(data,env,{codex:{action,revision:old.revision}})[0];
+  assert.equal(act("disable").failed,true);
+  assert.equal(act("enable").failed,true);
+  const row=act("migrate");
+  assert.equal(row.status,"current");
+  assert.deepEqual(fs.readdirSync(path.dirname(skill)),["hakurou-skills"]);
+  for(const name of names) assert.equal(fs.readFileSync(path.join(row.backup,name,"SKILL.md"),"utf8"),name);
+});
+test("embedded settings route installs all workflows offline without starting WPS",{skip:!windows},t=>{
+  const {root,skill}=fixture(t);
+  const env={USERPROFILE:root,SystemRoot:process.env.SystemRoot};
+  const run=changes=>JSON.parse(execFileSync(process.execPath,["--input-type=commonjs","-"],{
+    input:worker(),cwd:root,env:{...env,PAPER_SKILLS_REQUEST:JSON.stringify(changes)},encoding:"utf8"}));
+  const [initial]=run({});
+  assert.equal(run({codex:{action:"enable",revision:initial.revision}})[0].status,"current");
+  const files=installed(skill);
+  assert.equal(Object.keys(files).filter(f=>f.endsWith("SKILL.md")).length,1);
+  for(const file of ["scripts/hakurou-agent.mjs","scripts/office.ps1","scripts/office-version.mjs",
+    "scripts/mathtype_official_batch.py","template/Services/TemplateRenderer.cs"]) assert.ok(files[file],file);
+  assert.match(execFileSync(process.execPath,["scripts/hakurou-agent.mjs","--help"],{cwd:skill,encoding:"utf8"}),/revision/);
+  assert.match(execFileSync(process.execPath,["scripts/office-version.mjs","--version"],{cwd:skill,encoding:"utf8"}),/^hakurou-skills /);
 });
 test("only enabled, paired, unmodified add-ins from the expected offline source qualify",t=>{
   const {data,opt,c,row,location,pair}=fixture(t);

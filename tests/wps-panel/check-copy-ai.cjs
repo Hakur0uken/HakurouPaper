@@ -16,7 +16,7 @@ async function main(){
       const errors=[];page.on("pageerror",e=>errors.push(e.message));
       const name="方案 A & B (终稿) "+(type==="wps"?".docx":".pptx");
       const full="E:\\文档与演示\\多窗口\\"+name;
-      const ref='Hakurou Paper｜优先用 hakurou-paper Skill，通过 WPS COM 连接已打开的 "'+full+'"，勿直接写盘。改前有未保存内容先问我，查当前稿的本地版本，缺则补建，改后有变化再保存并留一版，不上传。';
+      const ref='Hakurou Paper｜优先用 Hakurou Skills（hakurou-skills），通过 WPS COM 连接已打开的 "'+full+'"，勿直接写盘。改前有未保存内容先问我，查当前稿的本地版本，缺则补建，改后有变化再保存并留一版，不上传。';
       await page.addInitScript(({type,full,name})=>{
         const doc=window.fixture={Name:name,FullName:full,Path:"E:\\文档与演示\\多窗口",Saved:false,ReadOnly:false};
         window.Application=type==="wps"?{ActiveDocument:doc}:{ActivePresentation:doc};
@@ -56,7 +56,7 @@ async function main(){
       assert.equal(result.icon,"images/copyAI.svg");assert.ok(result.intact);
       assert.deepEqual(result.copies[0],[["text/plain"],ref]);
       for(const [,line] of result.copies){
-        assert.match(line,/^Hakurou Paper.*hakurou-paper Skill.*WPS COM/);
+        assert.match(line,/^Hakurou Paper.*Hakurou Skills（hakurou-skills）.*WPS COM/);
         assert.doesNotMatch(line,/[\r\n\u2028\u2029]/);
       }
       assert.equal(result.copies.length,3);assert.match(result.copies[1][1],/只读.*仅查看/);

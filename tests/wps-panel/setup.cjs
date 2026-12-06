@@ -6,7 +6,7 @@ const packages=path.join(__dirname,"tooling","node_modules");
 const sdk=path.join(packages,"wpsjs","src","lib");
 const home=path.join(process.env.LOCALAPPDATA,"com.hakurou.paper.wps-versions");
 const addons=[["HakurouPaperWriter","wps"],["HakurouPaperSlides","wpp"]];
-const version="0.2.13";
+const version="0.2.14";
 const icons=["history","changes","full","commit","push","fetch","copyAI"].map(id=>"images/"+id+".svg");
 const assets=["ribbon.xml","index.html","main.js","copy-ai.js","panel.html","panel.css","compare.js","panel.js",...icons];
 const current=a=>a.online==="false"&&a.version===version;
@@ -96,7 +96,7 @@ async function main(){
   if(!["--install","--remove","--resume"].includes(mode))throw Error("选择 --status、--install、--resume 或 --remove");
   const remove=mode==="--remove";
   if(before.some(a=>!/^http:\/\/127\.0\.0\.1:60158\/[a-f0-9]{48}\/HakurouPaper(Writer|Slides)\.7z$/.test(a.url)||
-    !["0.1.0","0.2.0","0.2.1","0.2.2","0.2.3","0.2.4","0.2.5","0.2.6","0.2.7","0.2.8","0.2.9","0.2.10","0.2.11","0.2.12",version].includes(a.version)||a.online!=="false"))throw Error("发现不同来源或版本的同名组件，请先核对，未改动。");
+    !["0.1.0","0.2.0","0.2.1","0.2.2","0.2.3","0.2.4","0.2.5","0.2.6","0.2.7","0.2.8","0.2.9","0.2.10","0.2.11","0.2.12","0.2.13",version].includes(a.version)||a.online!=="false"))throw Error("发现不同来源或版本的同名组件，请先核对，未改动。");
   if(remove&&!before.length || !remove&&before.filter(ready).length===2)return;
   const previous=remove?new Map():pendingPackages(before);
   const resume=mode==="--resume"||!remove&&before.filter(current).length===2;

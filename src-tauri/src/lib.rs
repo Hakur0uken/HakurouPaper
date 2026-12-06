@@ -1011,6 +1011,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             companion::companion_status,
+            companion::manage_skills,
             open_requests::take_open_markdown_requests,
             open_requests::open_document_window,
             agent::take_agent_requests,

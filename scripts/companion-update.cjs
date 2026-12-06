@@ -39,7 +39,7 @@ function installed(dir) {
       const name=prefix+e.name;
       if (e.isSymbolicLink()) throw Error("Link");
       if (e.isDirectory()) {
-        if (prefix || !["scripts","images"].includes(e.name)) throw Error("Custom directory");
+        if (!["scripts","images","references","agents","template","template/Models","template/Services"].includes(name)) throw Error("Custom directory");
         walk(name+"/");
       } else files[name]=regular(path.join(dir,name));
     }
@@ -51,7 +51,7 @@ function put(dir,files) {
   fs.mkdirSync(dir);
   for (const [name,bytes] of Object.entries(files)) {
     const target=path.join(dir,name);
-    if (path.dirname(target)!==dir && !fs.existsSync(path.dirname(target))) fs.mkdirSync(path.dirname(target));
+    if (path.dirname(target)!==dir) fs.mkdirSync(path.dirname(target),{recursive:true});
     fs.writeFileSync(target,bytes,{flag:"wx"});
   }
 }
@@ -59,33 +59,6 @@ function removeKnown(dir,hash) {
   if (fingerprint(installed(dir))!==hash) throw Error("Changed during update");
   fs.rmSync(dir,{recursive:true,maxRetries:2});
 }
-function upgradeSkill(dir,data,move=fs.renameSync) {
-  if (!fs.existsSync(dir)) return "absent";
-  let old;
-  try { old=fingerprint(installed(dir)); } catch {return "custom";}
-  const target=fingerprint(data.skill);
-  if (old===target) return "current";
-  if (!data.baseline.some(r=>r.skill===old)) return "custom";
-  const temp=dir+".paper-"+nonce(), backup=temp+".previous";
-  put(temp,data.skill);
-  try {
-    if (fingerprint(installed(temp))!==target) throw Error("Staging failed");
-    if (fingerprint(installed(dir))!==old) return "custom";
-    move(dir,backup);
-    try {
-      if (fingerprint(installed(backup))!==old) throw Error("Concurrent edit");
-      move(temp,dir);
-    } catch (e) {
-      if (!fs.existsSync(dir)) fs.renameSync(backup,dir);
-      throw e;
-    }
-    removeKnown(backup,old);
-    return "updated";
-  } finally {
-    if (fs.existsSync(temp)) removeKnown(temp,target);
-  }
-}
-
 function paired(key,exe) {
   return Buffer.from("const PAPER_DEVICE_KEY="+JSON.stringify(key)+";\nconst PAPER_LAUNCH_PATH="+JSON.stringify(exe)+";");
 }
@@ -250,26 +223,136 @@ async function updateWps(data,{dir,home,exe,tar},io={}) {
   } finally {server?.close();server?.closeAllConnections?.();}
 }
 
+const skillName="hakurou-skills";
+const knownSkills=[skillName,"hakurou-paper","hakurou-word-template-export","hakurou-mathtype-batch"];
+function clientRoots(env) {
+  const profile=env.USERPROFILE;
+  return new Map([["codex",env.CODEX_HOME||path.join(profile,".codex")],
+    ["claude",env.CLAUDE_CONFIG_DIR||path.join(profile,".claude")],
+    ["gemini",path.join(profile,".gemini")],["opencode",path.join(profile,".config","opencode")],
+    ["agents",path.join(profile,".agents")]]);
+}
+function present(dir) {
+  // A dangling link counts as occupied, never as an empty install location.
+  return !!fs.lstatSync(dir,{throwIfNoEntry:false});
+}
+function inspectClient(root,data) {
+  const dir=path.join(root,"skills"), files={};
+  if (!realDirectory(root) || (present(dir) && !realDirectory(dir))) throw Error("Unsafe root");
+  for(const name of knownSkills) {
+    const folder=path.join(dir,name);
+    if(present(folder)) files[name]=fingerprint(installed(folder));
+  }
+  const names=Object.keys(files), name=names[0], hash=files[name];
+  let status="absent";
+  if(names.length) {
+    if(names.length!==1 || !knownSkills.slice(0,2).includes(name) ||
+      !data.baseline.some(row=>row.skill===hash)) status="custom";
+    else status=name===skillName && hash===fingerprint(data.skill)?"current":"eligible";
+  }
+  const revision=fingerprint({state:Buffer.from(JSON.stringify([root,files]))});
+  return {dir,files,status,revision};
+}
+function changeSkill(root,data,before,action,move=fs.renameSync) {
+  const {dir,files,status,revision}=before;
+  const valid={absent:["enable"],eligible:["update","disable"],current:["disable"],custom:["migrate"]};
+  if(!valid[status]?.includes(action)) throw Error("Unexpected action");
+  if(!present(dir)) fs.mkdirSync(dir);
+  const target=path.join(dir,skillName), hash=fingerprint(data.skill);
+  const temp=path.join(root,".paper-stage-"+nonce());
+  const keep=action==="migrate";
+  const backups=path.join(root,".hakurou-backups");
+  const backup=keep?path.join(backups,new Date().toISOString().replace(/[:.]/g,"-")+"-"+nonce().slice(0,8)):temp+".previous";
+  const moved=[];
+  try {
+    if(action!=="disable") {
+      put(temp,data.skill);
+      if(fingerprint(installed(temp))!==hash) throw Error("Staging failed");
+    }
+    if(inspectClient(root,data).revision!==revision) throw Error("Changed during setup");
+    if(Object.keys(files).length) {
+      if(keep) {
+        if(!present(backups)) fs.mkdirSync(backups);
+        if(!realDirectory(backups)) throw Error("Unsafe backup directory");
+      }
+      fs.mkdirSync(backup);
+      for(const [name,old] of Object.entries(files)) {
+        const from=path.join(dir,name), to=path.join(backup,name);
+        move(from,to);
+        moved.push({from,to,old});
+        if(fingerprint(installed(to))!==old) throw Error("Concurrent edit");
+      }
+    }
+    if(action!=="disable") {
+      if(present(target)) throw Error("Target appeared");
+      move(temp,target);
+    }
+  } catch(error) {
+    for(const {from,to} of moved.reverse()) if(!present(from)) fs.renameSync(to,from);
+    throw error;
+  } finally {
+    if(present(temp)) removeKnown(temp,hash);
+  }
+  if(keep) return backup;
+  for(const {to,old} of moved) removeKnown(to,old);
+  if(moved.length) fs.rmdirSync(backup);
+}
+// The UI may only send a delta keyed by the fixed client IDs and a snapshot token.
+// No paths or executable arguments are accepted from the webview.
+function manageSkills(data,env,changes=null,send=report) {
+  const roots=clientRoots(env), auto=changes===null, rows=[], seen=new Set();
+  if(!auto && (typeof changes!=="object" || Array.isArray(changes) ||
+    Object.keys(changes).some(key=>!roots.has(key)))) throw Error("Unknown client");
+  for(const [id,root] of roots) {
+    const change=auto?null:changes[id];
+    let updating=false;
+    try {
+      const key=path.normalize(root).toLowerCase();
+      if(!path.isAbsolute(root) || !present(root) || seen.has(key)) {
+        if(change) throw Error("Client unavailable");
+        continue;
+      }
+      seen.add(key);
+      let info=inspectClient(root,data);
+      if(auto) {
+        if(info.status==="eligible") {
+          updating=true;
+          changeSkill(root,data,info,"update");
+          send(id,"updated");
+        } else if(info.status!=="absent") send(id,info.status);
+        continue;
+      }
+      let backup;
+      if(change) {
+        if(change.revision!==info.revision) throw Error("Stale selection");
+        backup=changeSkill(root,data,info,change.action);
+        info=inspectClient(root,data);
+      }
+      rows.push({id,status:info.status,revision:info.revision,backup});
+    } catch {
+      if(auto) send(id,updating?"failed":"custom");
+      else rows.push({id,status:"blocked",failed:!!change});
+    }
+  }
+  return rows;
+}
+
 async function start(data) {
   const env=process.env;
   if (process.platform!=="win32" || Number(process.versions.node.split(".")[0])<18) throw Error("Node 18+ required");
   data.skill=decode(data.skill);
-  data.templates=decode(data.templates);
-  const profile=env.USERPROFILE;
-  const roots=new Map([["codex",env.CODEX_HOME||path.join(profile,".codex")],["agents",path.join(profile,".agents")],
-    ["claude",env.CLAUDE_CONFIG_DIR||path.join(profile,".claude")],["gemini",path.join(profile,".gemini")],
-    ["opencode",path.join(profile,".config","opencode")]]);
-  for (const [client,root] of roots) {
-    try {
-      if (!path.isAbsolute(root)) continue;
-      const status=upgradeSkill(path.join(root,"skills","hakurou-paper"),data);
-      if (status!=="absent") report(client,status);
-    } catch { report(client,"failed"); }
+  if(env.PAPER_SKILLS_REQUEST!==undefined) {
+    const changes=JSON.parse(env.PAPER_SKILLS_REQUEST);
+    if(!changes) throw Error("Missing request");
+    console.log(JSON.stringify(manageSkills(data,env,changes)));
+    return;
   }
+  manageSkills(data,env);
+  data.templates=decode(data.templates);
   try {
     await updateWps(data,{dir:path.join(env.APPDATA,"kingsoft","wps","jsaddons"),
       home:path.join(env.LOCALAPPDATA,"com.hakurou.paper.wps-versions"),exe:env.PAPER_UPDATE_EXE,
       tar:path.join(env.SystemRoot,"System32","tar.exe")});
   } catch {report("wpsAddons","failed");}
 }
-module.exports={upgradeSkill,installed,paired,put,checkAddon,updateWps,plan,pageFor,serve,archive};
+module.exports={manageSkills,changeSkill,inspectClient,installed,paired,put,checkAddon,updateWps,plan,pageFor,serve,archive};

@@ -5,7 +5,7 @@
 ## 用户操作
 
 - 启动完成后延迟 1.5 秒在后台检查一次，只在发现新版时提醒。没有更新或网络失败时不打断写作。
-- “帮助 → 检查软件更新”可主动检查，显示最新版、检查失败或可下载的新版本。
+- “帮助 → 检查软件更新”和弹窗内的“重新检查”会重新读取最新版本。即使 Paper 一直在托盘运行，也可以跳过中间版本。若同版安装包已验证，重新检查时保留下载结果。
 - 下载进度显示在弹窗中，可选择“稍后再说”继续写作，再通过帮助菜单回到下载状态。
 - 下载通过签名验证后，用户选择“安装并重启”。存在任何未保存文稿、待处理外部文件修改或正在进行的 Git 操作时，禁止安装。
 - Windows 安装时会退出应用，由安装器重新启动。更新提示使用原生模态对话框，安装期间禁止关闭提示、触发编辑快捷键或重复安装。
@@ -16,9 +16,11 @@
 
 从 Windows 安装版 `0.10.1-beta.2` 开始，Paper 在升级后首次启动时检查已安装的 WPS 文字插件、演示插件和 `hakurou-paper` Skill。原版组件随主程序更新，不需要再次下载 ZIP。后续测试版先递增 beta 序号，例如 `0.10.1-beta.2` 到 `0.10.1-beta.3`。公开发布时仍使用常规更新通道。
 
-- 首次安装插件和 Skill 仍按[安装指南](../tests/wps-panel/INSTALL.md)操作。没有安装的组件保持未安装。便携版和开发版不会接管当前电脑的安装版。文稿、Git 历史及远程同步设置不参与组件更新。
+- 从 Windows 版 0.10.1-beta.3 起，首次打开主窗口和升级到新版本后各提醒一次。选择「暂不调整」不会改变设置。随时可以打开「帮助 → 检查软件更新」下方的「AI 协作」，勾选工具并应用。取消勾选只移除对应目录的官方版。WPS 后台启动不消耗这次提醒。首次安装 WPS 插件仍按[安装指南](../tests/wps-panel/INSTALL.md)操作。
+- 启用 AI 协作需要 Node.js 18+。只检测当前用户已有的工具配置目录。共享目录可能被多个客户端读取，通常只需选择一个位置。若没有检测到工具，先启动该工具，再点「重新检测」。便携版和开发版不自动更新已安装的组件。文稿、Git 历史及远程同步设置不参与组件更新。
 - 安装包内含与该版本匹配的组件和校验清单。Paper 按整个目录核对已知发行版，遇到手动修改、附加文件、缺失文件、链接或未知版本就保留本机内容。检查完成后无需常驻 Node 进程。只用 Markdown 的电脑无需安装 Node。
-- Skill 检查当前用户的 Codex、Claude、Gemini、OpenCode 和共享 `.agents` 目录中的 `skills/hakurou-paper`，支持 `CODEX_HOME` 和 `CLAUDE_CONFIG_DIR`。不遍历项目，也不写全局提示词。更新时先在旁边准备完整目录，替换失败时回退。客户端可能需要重新加载 Skill 或开启新会话。
+- 检查 Codex、Claude Code、Gemini CLI、OpenCode 和共享 `.agents` 目录，支持 `CODEX_HOME` 和 `CLAUDE_CONFIG_DIR`。单独安装的原版 `hakurou-paper` 会升级到 `hakurou-skills`。不遍历项目，也不写全局提示词。客户端可能需要重新加载技能或开启新会话。
+- 若同一工具已经配置了定制版或多个旧技能，默认原样保留。明确勾选「备份旧版并改用官方版」并应用后，Paper 将该工具的 `hakurou-paper`、`hakurou-word-template-export`、`hakurou-mathtype-batch` 及已有的 `hakurou-skills` 移到其配置目录的 `.hakurou-backups` 下，显示备份路径，安装统一版。自定义脚本不会自动合并。要撤销，先取消勾选并应用，再将对应备份中的目录放回该工具的 skills 目录。遇到链接或无法安全检查的目录时保留现场。
 - WPS 只更新已启用、来自本机离线安装地址、与当前 Paper 程序和设备密钥一致的插件。两个组件分别核对，通过 WPS 的加载项安装服务登记，保留原生授权。不要关闭未保存文稿。WPS 重开后取包，等待超时可重启 Paper 后再开 WPS。用户取消授权后不会反复提交同一个更新请求。
 - 在「帮助 → 检查软件更新」查看本次组件更新结果。需要 Node.js 18 以上，WPS 打包还需支持 7zip 的 Windows 系统 tar。缺少依赖时组件可稍后重试，不会阻断编辑器启动。
 
@@ -26,7 +28,7 @@
 
 组件来源和文件集合由 `scripts/companion-payload.cjs` 校验。每次修改 WPS 资源都要递增插件版本。Skill 内容变化可沿用当前插件版本。运行 `node scripts/companion-payload.cjs`，将核对过的新版摘要追加到 `scripts/companion-releases.json`，保留旧记录。编译时缺少当前摘要会报错。不要把配对密钥、用户生成的插件包或用户定制版 Skill 加入清单。
 
-发布前运行 `node --test tests/companion-update.test.mjs`，并用隔离的旧版安装验证升级。首次安装仍需发布含插件资源、Skill 和 Office 桥接脚本的便携 ZIP，把 ZIP 的 SHA-256 一起写入校验文件，再核对五项发布附件。
+发布前运行 `node --test tests/companion-update.test.mjs`，构建后运行 `node tests/wps-panel/check-ai-settings.cjs`，并用隔离的旧版安装验证升级。便携 ZIP 的 `skills/hakurou-skills` 须使用 `scripts/companion-payload.cjs` 的 `components().skill` 文件集合，包含实时编辑和 Office 桥接脚本、模板源码及 MathType 脚本。不要只复制仓库中的 Skill 入口目录。把 ZIP 的 SHA-256 一起写入校验文件，再核对五项发布附件。
 
 ## 签名与构建
 

@@ -4,10 +4,12 @@ import { check, type Update } from "@tauri-apps/plugin-updater";
 import { gt, valid } from "semver";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { parseLatestRelease, releaseApi, releasePage } from "../../features/software-update/release";
-import type { SoftwareUpdateService } from "../updateTypes";
+import type { SkillRow, SoftwareUpdateService } from "../updateTypes";
 import { tauriLinks } from "./links";
 
 export const tauriUpdates: SoftwareUpdateService = {
+  appVersion: getVersion,
+  manageSkills: changes => invoke<SkillRow[]>("manage_skills", { changes }),
   companionStatus: () => invoke<Record<string, string>>("companion_status"),
   async check() {
     const currentVersion = await getVersion();
