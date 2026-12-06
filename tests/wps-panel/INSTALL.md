@@ -4,7 +4,9 @@
 
 ## 从 GitHub 下载便携包
 
-安装 WPS 插件请选 [v0.10.0-beta.1 预发布版](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.0-beta.1) 的 **[HakurouPaper-0.10.0-beta.1-Windows-x64.zip](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.0-beta.1/HakurouPaper-0.10.0-beta.1-Windows-x64.zip)**。GitHub 自动生成的 Source code 压缩包只含源码。便携包已附主程序、安装脚本和界面资源，无需编译。安装插件仍需 Git、Node.js、npm 和联网获取依赖。
+0.10.0-beta.1 已通过常规更新渠道发布。已有 0.9.1 的用户可从「帮助 → 检查软件更新」升级。安装或更新 Paper 仅提供版本服务，WPS 插件仍需在本机安装和配对。
+
+插件安装脚本和界面资源在 [v0.10.0-beta.1](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.0-beta.1) 的 **[HakurouPaper-0.10.0-beta.1-Windows-x64.zip](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.0-beta.1/HakurouPaper-0.10.0-beta.1-Windows-x64.zip)** 中。已有新版 Paper 时，只用 ZIP 里的安装资源，绑定已安装的程序。也可以独立使用包内的便携版。GitHub 自动生成的 Source code 压缩包只含源码。安装插件需要 Git、Node.js、npm 和联网获取依赖。
 
 先核对下载文件的 SHA-256。以下命令在 ZIP 所在目录运行。
 
@@ -20,7 +22,7 @@ if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256 -ErrorAction Stop).Hash -n
 
 ## 复制给 AI
 
-> 请按 https://github.com/Hakur0uken/HakurouPaper 的安装指南下载并校验 Windows x64 预发布版便携包，完整解压后用包内的程序和脚本安装 WPS 文字及演示插件。安全提示由我核对。请保留已有文档、Git 设置和 AI 配置。用临时文稿验证两个插件并分别报告结果，无需上传。
+> 请按 https://github.com/Hakur0uken/HakurouPaper 的安装指南安装或更新 Paper，下载并校验 Windows x64 插件 ZIP。使用包内脚本安装 WPS 文字及演示插件，优先绑定已安装的新版 Paper。安全提示由我核对。请保留已有文档、Git 设置和 AI 配置。用临时文稿验证两个插件并分别报告结果，无需上传。
 
 实际安装需要能在本机运行命令的 AI。仅安装侧栏无需额外安装 AI Skill。
 
@@ -63,9 +65,9 @@ foreach ($file in $required) {
 
 ## 2. 启动带侧栏服务的 Paper
 
-使用便携包时，手动双击已核对版本的 `HakurouPaper.exe`，跳过编译步骤，直接检查下方的配对文件和监听进程。
+**已安装或通过应用内更新升级**时，启动已安装的 0.10.0-beta.1。请勿同时启动 ZIP 内的便携程序。直接检查下方的配对文件和监听进程。
 
-**已有本分支的 Windows 主程序**时，运行 Hakurou Paper 即可。已发布的 0.9.1 不含此服务。若有旧试用程序在运行，请先保存并正常退出它，以免占用同一端口。原文字和演示插件可沿用本机配对。主窗口关闭后默认驻留托盘，右键选择退出才会停止服务。
+**仅使用便携版**时，手动双击已核对版本的 `HakurouPaper.exe`，跳过编译步骤。若有旧程序在运行，请先保存并从托盘正常退出，以免占用同一端口。原文字和演示插件可沿用本机配对。已安装的插件会保留原启动路径。
 
 **只有源码**时，先核对 [Tauri 的 Windows 构建环境](https://v2.tauri.app/start/prerequisites/)，包括 Rust MSVC 工具链、Microsoft C++ Build Tools、Windows SDK 和 WebView2。缺少这些工具时，可以向提供者索取匹配的试用程序，避免为试用下载整套编译环境。
 
@@ -88,7 +90,21 @@ Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort 49338 -State Listen -Err
   ForEach-Object { Get-Process -Id $_.OwningProcess | Select-Object Id, ProcessName, Path }
 ```
 
-确认监听者是刚启动的 Paper。若端口被其他程序占用，停止安装并报告，不要终止陌生进程。查看 Git 历史无需 Pandoc。需要从 Markdown 导出关联 DOCX 时，再按项目说明配置 Pandoc。
+确认监听者是刚启动的 Paper。若端口被其他程序占用，停止安装并报告，不要终止陌生进程。查看 Git 历史无需 Pandoc。需要从 Markdown 导出 DOCX 时，再按项目说明配置 Pandoc。
+
+**从 ZIP 安装插件时**，核对上一步打印的路径，确保它指向准备长期使用的 Paper。以下命令读取该进程路径，覆盖第 1 步的便携程序默认值，供第 3 步的 `--paper` 参数使用。若与预期安装位置不符，请先停止配对并核实。
+
+```powershell
+if ($portable) {
+  $listener = Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort 49338 -State Listen -ErrorAction Stop
+  $paperExe = (Get-Process -Id $listener.OwningProcess -ErrorAction Stop).Path
+  if (!$paperExe -or (Split-Path -Leaf $paperExe) -notmatch '^hakurou-?paper\.exe$' -or
+      (Get-Item -LiteralPath $paperExe).VersionInfo.ProductVersion -ne '0.10.0-beta.1') {
+    throw '请核对正在运行的 Paper 程序和版本'
+  }
+  Write-Output "即将配对的程序 $paperExe"
+}
+```
 
 ## 3. 安装当前电脑的两个离线加载项
 

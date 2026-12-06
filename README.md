@@ -1,6 +1,6 @@
 # HakurouPaper
 
-[English](README_EN.md) · [Windows 稳定版](https://github.com/Hakur0uken/HakurouPaper/releases/latest) · [含 WPS 插件的预发布版](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.0-beta.1) · [反馈问题](https://github.com/Hakur0uken/HakurouPaper/issues/new)
+[English](README_EN.md) · [最新版本](https://github.com/Hakur0uken/HakurouPaper/releases/latest) · [WPS 插件安装指南](tests/wps-panel/INSTALL.md) · [反馈问题](https://github.com/Hakur0uken/HakurouPaper/issues/new)
 
 HakurouPaper 是一款本地优先的文档编辑和版本管理工具。你可以在 Paper 里写 Markdown，也可以继续在 WPS 里编辑 Word 文档和 PPT，随时查看两个版本之间改了什么。
 
@@ -8,12 +8,15 @@ HakurouPaper 是一款本地优先的文档编辑和版本管理工具。你可�
 
 ## 下载与安装
 
-- **使用 WPS 文字或演示**　[下载 Windows x64 便携包（0.10.0-beta.1，7.7 MiB）](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.0-beta.1/HakurouPaper-0.10.0-beta.1-Windows-x64.zip)。包内含 Paper 和两个 0.2.9 插件的安装文件。完整解压到固定目录，再按[安装指南](tests/wps-panel/INSTALL.md)在本机配对，无需编译。
-- **只使用 Markdown 编辑器**　[下载 Windows 稳定版](https://github.com/Hakur0uken/HakurouPaper/releases/latest)。0.9.1 支持编辑 Markdown 和导出 Word，不含 WPS 版本服务。
+[0.10.0-beta.1](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.0-beta.1) 已通过常规更新渠道发布，版本号保留 beta 标记。
+
+- **从 0.9.1 升级**　打开「帮助 → 检查软件更新」，下载后按提示安装并重启。
+- **首次安装**　[下载 Windows x64 安装程序](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.0-beta.1/HakurouPaper_0.10.0-beta.1_x64-setup.exe)。只编辑 Markdown 时，无需安装 WPS 插件。
+- **使用 WPS 文字或演示**　[下载含插件安装文件的 ZIP（7.7 MiB）](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.0-beta.1/HakurouPaper-0.10.0-beta.1-Windows-x64.zip)，按[安装指南](tests/wps-panel/INSTALL.md)完成本机配对。已有新版 Paper 时，直接绑定已安装的程序，无需再启动便携版。更新 Paper 不会自动安装插件。
 
 如果你的 AI 能在本机运行命令，把下面这句话发给它即可。
 
-> 请按 https://github.com/Hakur0uken/HakurouPaper 首页的安装指南，下载并校验 Windows 预发布版，安装 Paper 和 WPS 文字、演示插件。安全提示由我确认。请用临时文档验证两个插件能否创建版本、对比和恢复副本，不要上传文件。
+> 请按 https://github.com/Hakur0uken/HakurouPaper 首页的安装指南，安装或更新 Paper，并配置 WPS 文字、演示插件。优先使用已安装的新版 Paper。安全提示由我确认。请用临时文档验证两个插件能否创建版本、对比和恢复副本，不要上传文件。
 
 ## 按文件类型查看修改
 

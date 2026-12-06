@@ -1,6 +1,6 @@
 # HakurouPaper
 
-[中文](README.md) · [Windows stable release](https://github.com/Hakur0uken/HakurouPaper/releases/latest) · [Pre-release with WPS add-ins](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.0-beta.1) · [Report an issue](https://github.com/Hakur0uken/HakurouPaper/issues/new)
+[中文](README.md) · [Latest release](https://github.com/Hakur0uken/HakurouPaper/releases/latest) · [WPS add-in setup](tests/wps-panel/INSTALL.md) · [Report an issue](https://github.com/Hakur0uken/HakurouPaper/issues/new)
 
 HakurouPaper is a local-first document editor and version manager. Write Markdown in Paper or keep editing Word documents and presentations in WPS. Compare versions to see what changed.
 
@@ -8,12 +8,15 @@ Your files keep their original format. Local Git history lets you record a versi
 
 ## Download and install
 
-- **WPS Writer or Presentation** — [Download the Windows x64 portable ZIP (0.10.0-beta.1, 7.7 MiB)](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.0-beta.1/HakurouPaper-0.10.0-beta.1-Windows-x64.zip). It includes Paper and the installation files for both 0.2.9 add-ins. Extract everything to a permanent folder, then follow the [pairing guide in Chinese](tests/wps-panel/INSTALL.md). No compilation is needed.
-- **Markdown only** — [Download the stable Windows release](https://github.com/Hakur0uken/HakurouPaper/releases/latest). Version 0.9.1 supports Markdown and Word export but does not include the WPS service.
+[0.10.0-beta.1](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.0-beta.1) is available through the regular update channel. The version number retains the beta label.
+
+- **Upgrading from 0.9.1** — Choose **Help → Check for updates**, download the update, then install and restart.
+- **First installation** — [Download the Windows x64 installer](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.0-beta.1/HakurouPaper_0.10.0-beta.1_x64-setup.exe). The Markdown editor works independently of WPS.
+- **WPS Writer or Presentation** — [Download the ZIP with the add-in files (7.7 MiB)](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.0-beta.1/HakurouPaper-0.10.0-beta.1-Windows-x64.zip) and follow the [pairing guide in Chinese](tests/wps-panel/INSTALL.md). If Paper is already up to date, pair the add-ins with your installed executable. Updating Paper does not install the add-ins automatically.
 
 If you use an AI that can run commands on your computer, you can give it this request.
 
-> Follow the installation guide linked from https://github.com/Hakur0uken/HakurouPaper to download and verify the Windows pre-release, then install Paper and both WPS add-ins. Let me review security prompts. Test version creation, comparison and recovery on temporary documents in Writer and Presentation. Keep all files local.
+> Follow the installation guide linked from https://github.com/Hakur0uken/HakurouPaper to install or update Paper and configure both WPS add-ins. Reuse the installed version of Paper when available. Let me review security prompts. Test version creation, comparison and recovery on temporary documents in Writer and Presentation. Keep all files local.
 
 ## Compare versions by file type
 
