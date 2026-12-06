@@ -188,6 +188,16 @@ export type UiText = {
   versionCreatingVersion: string;
   versionCreated: string;
   versionHistory: string;
+  historyView: {
+    list: string;
+    graph: string;
+    graphScope: string;
+    merge: string;
+    older: string;
+    end: string;
+    retry: string;
+    historyChanged: string;
+  };
   versionHistoryEmpty: string;
   versionHistoryLoading: string;
   versionMessageRequired: string;
@@ -532,6 +542,16 @@ export const uiText: Record<UiLanguage, UiText> = {
     versionCreatingVersion: "正在创建…",
     versionCreated: "已创建版本。",
     versionHistory: "版本历史",
+    historyView: {
+      list: "列表",
+      graph: "演化图",
+      graphScope: "当前文稿 · 本地与远程跟踪分支",
+      merge: "合并",
+      older: "加载更早的版本",
+      end: "已显示全部历史",
+      retry: "重试",
+      historyChanged: "版本历史已更新，请重新加载。",
+    },
     versionHistoryEmpty: "当前文稿尚无历史版本。",
     versionHistoryLoading: "正在读取版本历史…",
     versionMessageRequired: "请填写版本说明。",
@@ -876,6 +896,16 @@ export const uiText: Record<UiLanguage, UiText> = {
     versionCreatingVersion: "Creating…",
     versionCreated: "Version created.",
     versionHistory: "Version History",
+    historyView: {
+      list: "List",
+      graph: "Graph",
+      graphScope: "This document · Local and remote-tracking branches",
+      merge: "Merge",
+      older: "Load older versions",
+      end: "All history loaded",
+      retry: "Retry",
+      historyChanged: "History has changed. Reload to see the latest versions.",
+    },
     versionHistoryEmpty: "This document has no version history yet.",
     versionHistoryLoading: "Loading version history…",
     versionMessageRequired: "Enter a version description.",

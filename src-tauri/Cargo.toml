@@ -1,6 +1,6 @@
 [package]
 name = "hakurou-paper"
-version = "0.10.1-beta.5"
+version = "0.10.1-beta.6"
 default-run = "hakurou-paper"
 description = "Local-first Markdown writing and Git version history for Markdown, WPS Writer and WPS Presentation."
 authors = ["HakurouPaper Contributors"]

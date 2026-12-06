@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { UiText } from "../../i18n";
-import { platform, type GitInstallationStatus, type VersionAuthorIdentity, type VersionChange, type VersionDocumentScope, type VersionRecord, type VersionRepositoryInfo } from "../../platform";
+import { platform, type GitInstallationStatus, type VersionAuthorIdentity, type VersionChange, type VersionDocumentScope, type VersionRepositoryInfo } from "../../platform";
 import type { FeatureWorkspaceProps } from "../registry";
 import { RemoteSyncWorkspace } from "../remote-sync/RemoteSyncWorkspace";
+import { VersionHistory } from "./VersionHistory";
 import "./versionIdentity.css";
 
 type VersionControlState =
@@ -19,21 +20,10 @@ type ChangesState =
   | { kind: "ready"; changes: VersionChange[] }
   | { kind: "error"; message: string };
 
-type HistoryState =
-  | { kind: "idle" }
-  | { kind: "loading" }
-  | { kind: "ready"; versions: VersionRecord[] }
-  | { kind: "error"; message: string };
-
 const gitInstallUrl = "https://git-scm.com/downloads";
 
 function filename(path: string) {
   return path.split(/[\\/]/).pop() || path;
-}
-
-function versionTime(timestamp: string) {
-  const date = new Date(timestamp);
-  return Number.isNaN(date.getTime()) ? timestamp : date.toLocaleString();
 }
 
 function ScopeList({ scope, assetFolder, text }: { scope: VersionDocumentScope; assetFolder: string | null; text: UiText }) {
@@ -44,10 +34,10 @@ function ScopeList({ scope, assetFolder, text }: { scope: VersionDocumentScope; 
 }
 
 export function VersionControlWorkspace(props: FeatureWorkspaceProps) {
-  const { document, text, onSaveDocument, repositoryBusy, runRepositoryOperation, showRevisionChanges, onShowRevisionChangesChange, onVersionStateChanged, onOpenVersionDiff, onOpenVersionHistoryComparison } = props;
+  const { document, text, onSaveDocument, repositoryBusy, runRepositoryOperation, showRevisionChanges, onShowRevisionChangesChange, onVersionStateChanged, onOpenVersionDiff } = props;
   const [state, setState] = useState<VersionControlState>(() => document.path ? { kind: "checking" } : { kind: "unsaved" });
   const [changesState, setChangesState] = useState<ChangesState>({ kind: "idle" });
-  const [historyState, setHistoryState] = useState<HistoryState>({ kind: "idle" });
+  const [graph, setGraph] = useState(false);
   const [identity, setIdentity] = useState<VersionAuthorIdentity>({});
   const [identityDraft, setIdentityDraft] = useState("");
   const [editingIdentity, setEditingIdentity] = useState(false);
@@ -59,7 +49,7 @@ export function VersionControlWorkspace(props: FeatureWorkspaceProps) {
   const [createMessage, setCreateMessage] = useState<string | null>(null);
   const [page, setPage] = useState<"history" | "sync" | "commit">("history");
   const ui = text.versionUi;
-  useEffect(() => { setPage("history"); setCreateMessage(null); setVersionMessage(""); }, [document.path]);
+  useEffect(() => { setPage("history"); setGraph(false); setCreateMessage(null); setVersionMessage(""); }, [document.path]);
   const requestIdRef = useRef(0);
 
   const inspect = useCallback(async () => {
@@ -67,13 +57,11 @@ export function VersionControlWorkspace(props: FeatureWorkspaceProps) {
     if (!document.path) {
       setState({ kind: "unsaved" });
       setChangesState({ kind: "idle" });
-      setHistoryState({ kind: "idle" });
       setIdentity({});
       return;
     }
     setState({ kind: "checking" });
     setChangesState({ kind: "idle" });
-    setHistoryState({ kind: "idle" });
     try {
       const git = await platform.versionControl.inspectGit();
       if (requestId !== requestIdRef.current) return;
@@ -92,19 +80,14 @@ export function VersionControlWorkspace(props: FeatureWorkspaceProps) {
       }
       setState({ kind: "repository", git, repository });
       setChangesState({ kind: "loading" });
-      setHistoryState({ kind: "loading" });
-      const [changesResult, historyResult, identityResult] = await Promise.allSettled([
+      const [changesResult, identityResult] = await Promise.allSettled([
         platform.versionControl.getChanges({ documentPath: document.path, assetFolder: document.assetFolder }),
-        platform.versionControl.getHistory({ documentPath: document.path, assetFolder: document.assetFolder, limit: 30 }),
         platform.versionControl.inspectIdentity({ documentPath: document.path, assetFolder: document.assetFolder }),
       ]);
       if (requestId !== requestIdRef.current) return;
       setChangesState(changesResult.status === "fulfilled"
         ? { kind: "ready", changes: changesResult.value }
         : { kind: "error", message: String(changesResult.reason) });
-      setHistoryState(historyResult.status === "fulfilled"
-        ? { kind: "ready", versions: historyResult.value }
-        : { kind: "error", message: String(historyResult.reason) });
       if (identityResult.status === "fulfilled") {
         setIdentity(identityResult.value);
         setIdentityDraft(identityResult.value.nickname ?? "");
@@ -213,11 +196,6 @@ export function VersionControlWorkspace(props: FeatureWorkspaceProps) {
   const hasDocumentChanges = document.isDirty || (changesState.kind === "ready" && changesState.changes.length > 0);
   const canCreateVersion = (hasIdentity ? !editingIdentity : Boolean(identityDraft.trim())) && changesState.kind === "ready" && hasDocumentChanges && versionMessage.trim().length > 0 && !isCreatingVersion && !repositoryBusy;
   const showCreate = page === "commit";
-  const latest = historyState.kind === "ready" ? historyState.versions[0] : undefined;
-  const review = () => {
-    if (hasDocumentChanges) onOpenVersionDiff(manuscriptChange);
-    else if (latest) onOpenVersionHistoryComparison(latest);
-  };
 
   return <div className="feature-workspace version-control-workspace">
     <header className="feature-workspace-header">
@@ -328,22 +306,14 @@ export function VersionControlWorkspace(props: FeatureWorkspaceProps) {
     <div hidden={page !== "sync"}><RemoteSyncWorkspace {...props} changesReady={changesState.kind === "ready"} hasDocumentChanges={hasDocumentChanges} /></div>
     {state.kind === "repository" && <>
       <section className="version-control-card version-history-card" hidden={page !== "history"}>
-        <div className="version-change-card-heading"><h2>{ui.history}</h2>
-          {(latest || hasDocumentChanges) && <button type="button" className="version-action" disabled={repositoryBusy} onClick={review}>{ui.review}</button>}
-        </div>
         {createMessage === text.versionCreated && page === "history" && <p role="status" className="version-create-message is-success">{createMessage}</p>}
-        {historyState.kind === "loading" && <p className="version-change-loading">{text.versionHistoryLoading}</p>}
-        {historyState.kind === "error" && <p className="version-change-error">{historyState.message}</p>}
-        {historyState.kind === "ready" && (historyState.versions.length === 0
-          ? <p className="version-no-changes">{text.versionHistoryEmpty}</p>
-          : <div className="version-history-list">
-            {historyState.versions.map((version) => <button type="button" className="version-history-item" key={version.id}
-              aria-current={props.selectedVersionId === version.id ? "true" : undefined}
-              onClick={() => onOpenVersionHistoryComparison(version)} title={ui.review + " · " + version.shortId}>
-              <strong>{version.message}</strong>
-              <small>{version.shortId} · {version.authorName ? `${version.authorName} · ${versionTime(version.timestamp)}` : versionTime(version.timestamp)}</small>
-            </button>)}
-          </div>)}
+        {document.path && <VersionHistory
+          key={JSON.stringify([document.path, document.assetFolder, document.headRevisionEpoch, graph])}
+          documentPath={document.path} assetFolder={document.assetFolder} text={text}
+          graph={graph} onGraphChange={setGraph} repositoryBusy={repositoryBusy}
+          selectedVersionId={props.selectedVersionId} onCompare={props.onOpenVersionHistoryComparison}
+          onReviewChanges={hasDocumentChanges ? () => onOpenVersionDiff(manuscriptChange) : undefined}
+        />}
       </section>
 
       <section className="version-control-card version-scope-card" hidden={page !== "commit"}>

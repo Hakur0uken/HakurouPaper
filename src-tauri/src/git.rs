@@ -795,7 +795,7 @@ fn version_record_from_fields(fields: &[String]) -> Option<VersionRecord> {
     let short_id = fields.get(1)?.trim();
     let message = fields.get(2)?.trim();
     let timestamp = fields.get(3)?.trim();
-    if id.is_empty() || short_id.is_empty() || message.is_empty() || timestamp.is_empty() {
+    if id.is_empty() || short_id.is_empty() || timestamp.is_empty() {
         return None;
     }
     let author_name = fields
@@ -1594,31 +1594,102 @@ fn create_version_impl(context: &RepositoryContext, message: &str) -> Result<Ver
     create_version_with_identity(context, message, None)
 }
 
-fn history_for_context(
-    context: &RepositoryContext,
-    limit: usize,
-) -> Result<Vec<VersionRecord>, String> {
-    history_page(context, limit, 0)
-}
-
 fn history_page(context: &RepositoryContext, limit: usize, skip: usize) -> Result<Vec<VersionRecord>, String> {
     if !has_commits(&context.root)? {
         return Ok(Vec::new());
     }
+    history_log(context, limit.clamp(1, 30), skip, &[])
+}
+
+fn history_log(
+    context: &RepositoryContext,
+    count: usize,
+    skip: usize,
+    options: &[&str],
+) -> Result<Vec<VersionRecord>, String> {
     let mut arguments = vec![
         "log".to_string(),
+        "--no-show-signature".to_string(),
         "--format=%H%x00%h%x00%s%x00%cI%x00%an%x00%ae%x00%P%x00".to_string(),
-        "-n".to_string(),
-        limit.clamp(1, 30).to_string(),
+        format!("--max-count={count}"),
         format!("--skip={skip}"),
-        "--".to_string(),
     ];
+    arguments.extend(options.iter().map(|s| s.to_string()));
+    arguments.push("--".to_string());
     arguments.extend(scope_pathspecs(&context.scope));
     let output = git_output_in_owned(&context.root, &arguments)?;
     if !output.status.success() {
         return Err(format!("无法读取版本历史：{}", output_message(&output)));
     }
     Ok(version_records_from_output(&output.stdout))
+}
+
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VersionHistoryPage {
+    versions: Vec<VersionRecord>,
+    has_more: bool,
+    snapshot: String,
+    refs: std::collections::BTreeMap<String, Vec<String>>,
+}
+
+fn graph_refs(root: &Path) -> Result<String, String> {
+    let output = git_output_in(root, &["show-ref", "--head"])?;
+    if !output.status.success() && output.status.code() != Some(1) {
+        return Err(format!("无法读取 Git 分支：{}", output_message(&output)));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .filter(|line| line.split_once(' ').is_some_and(|(_, name)| {
+            name == "HEAD" || name.starts_with("refs/heads/") || name.starts_with("refs/remotes/")
+        }))
+        .collect::<Vec<_>>()
+        .join("\n"))
+}
+
+fn sidebar_history(
+    context: &RepositoryContext,
+    limit: usize,
+    skip: usize,
+    graph: bool,
+) -> Result<VersionHistoryPage, String> {
+    use sha2::{Digest, Sha256};
+    let limit = limit.clamp(1, 30);
+    let mut page = VersionHistoryPage::default();
+    if graph {
+        let refs = graph_refs(&context.root)?;
+        if refs.is_empty() {
+            return Ok(page);
+        }
+        // Rewrite parent links across unrelated commits, retaining meaningful merges.
+        let mut options = vec!["--topo-order", "--parents", "--simplify-merges", "--branches", "--remotes"];
+        if refs.lines().any(|line| line.ends_with(" HEAD")) {
+            options.push("HEAD");
+        }
+        page.versions = history_log(context, limit + 1, skip, &options)?;
+        if refs != graph_refs(&context.root)? {
+            return Err("Git 分支已变化，请刷新版本历史。".into());
+        }
+        page.snapshot = format!("{:x}", Sha256::digest(refs.as_bytes()));
+        for (id, name) in refs.lines().filter_map(|line| line.split_once(' ')) {
+            if page.versions.iter().take(limit).any(|version| version.id == id) {
+                let label = name.strip_prefix("refs/heads/")
+                    .or_else(|| name.strip_prefix("refs/remotes/"))
+                    .unwrap_or(name);
+                page.refs.entry(id.to_owned()).or_default().push(label.to_owned());
+            }
+        }
+    } else {
+        let head = git_output_in(&context.root, &["rev-parse", "--verify", "--quiet", "HEAD"])?;
+        if !head.status.success() {
+            return Ok(page);
+        }
+        page.snapshot = String::from_utf8_lossy(&head.stdout).trim().to_owned();
+        page.versions = history_log(context, limit + 1, skip, &["--topo-order", "--full-history", &page.snapshot])?;
+    }
+    page.has_more = page.versions.len() > limit;
+    page.versions.truncate(limit);
+    Ok(page)
 }
 
 // Read only the linked document. Never accept an arbitrary revision expression or tree path.
@@ -2406,15 +2477,17 @@ pub fn create_version(
     Ok(record)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_version_history(
     document_path: String,
     asset_folder: Option<String>,
     limit: Option<usize>,
-) -> Result<Vec<VersionRecord>, String> {
+    skip: Option<usize>,
+    graph: Option<bool>,
+) -> Result<VersionHistoryPage, String> {
     let document = validate_version_target(&document_path, asset_folder.as_deref())?;
     let context = repository_context(&document, asset_folder.as_deref())?;
-    history_for_context(&context, limit.unwrap_or(30))
+    sidebar_history(&context, limit.unwrap_or(30), skip.unwrap_or(0), graph.unwrap_or(false))
 }
 
 #[tauri::command]
@@ -2528,7 +2601,7 @@ mod tests {
             let ctx = repository_context(&path, None).unwrap();
             create_version_with_identity(&ctx, msg, Some(&profile)).unwrap();
         }
-        assert_eq!(get_version_history(name.into(), None, None).unwrap().len(), 2);
+        assert_eq!(get_version_history(name.into(), None, None, None, None).unwrap().versions.len(), 2);
         let tree = git_output_in(&root, &["ls-tree", "-z", "--name-only", "HEAD"]).unwrap();
         assert_eq!(tree.stdout, "答辩 [1].pptx\0".as_bytes());
         let staged = git_output_in(&root, &["diff", "--cached", "--name-only", "-z"]).unwrap();
@@ -2897,7 +2970,7 @@ mod tests {
         assert!(!changed_paths.contains("other-paper-x9y8z7"));
         assert!(!changed_paths.contains("private.rs"));
 
-        let history = history_for_context(&context, 30).expect("history should be readable");
+        let history = sidebar_history(&context, 30, 0, false).expect("history should be readable").versions;
         assert_eq!(
             history.first().map(|record| record.message.as_str()),
             Some("补充实验结果")
@@ -3067,8 +3140,9 @@ mod tests {
         assert_eq!(version.message, "初稿");
         assert!(has_commits(&root).expect("head should be checked"));
         assert_eq!(
-            history_for_context(&context, 30)
+            sidebar_history(&context, 30, 0, false)
                 .expect("history should read")
+                .versions
                 .len(),
             1
         );
@@ -3123,16 +3197,70 @@ mod tests {
             None,
         )
         .expect("repository context should resolve");
-        assert_eq!(
-            history_for_context(&context, 30)
-                .expect("sidebar history should be readable")
-                .len(),
-            30
-        );
+        for graph in [false, true] {
+            let first = sidebar_history(&context, 30, 0, graph).unwrap();
+            assert_eq!(first.versions.len(), 30);
+            assert!(first.has_more);
+            let last = sidebar_history(&context, 30, 30, graph).unwrap();
+            assert_eq!(first.snapshot, last.snapshot);
+            assert!(!last.has_more);
+            assert_eq!(last.versions.len(), 2);
+            assert_eq!(last.versions[1].id, oldest.id);
+            assert_eq!(first.versions[29].parent_ids, [last.versions[0].id.clone()]);
+            assert!(!sidebar_history(&context, 30, 2, graph).unwrap().has_more);
+        }
         let resolved = target_version_for_context(&context, &oldest.id)
             .expect("an older document-scoped version should be accepted");
         assert_eq!(resolved.id, oldest.id);
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn graph_links_scoped_ancestors_across_branches_and_page_boundaries() {
+        if !inspect_git().available {
+            return;
+        }
+        let root = test_directory("history graph");
+        let git = |args: &[&str]| {
+            let output = git_output_in(&root, args).unwrap();
+            assert!(output.status.success(), "{args:?}: {}", output_message(&output));
+        };
+        git(&["init", "-b", "main"]);
+        git(&["config", "user.name", "History Test"]);
+        git(&["config", "user.email", "test@example.invalid"]);
+        let document = root.join("paper.md");
+        fs::write(&document, "First\n\nMiddle\n\nLast\n").unwrap();
+        git(&["add", "paper.md"]);
+        git(&["commit", "-m", "base"]);
+        let context = repository_context(&document.canonicalize().unwrap(), None).unwrap();
+        git(&["checkout", "-b", "review"]);
+        fs::write(root.join("other.md"), "unrelated").unwrap();
+        git(&["add", "other.md"]);
+        git(&["commit", "-m", "unrelated"]);
+        fs::write(&document, "First\n\nMiddle\n\nRevised\n").unwrap();
+        git(&["commit", "-am", "ending"]);
+        git(&["checkout", "main"]);
+        fs::write(&document, "Revised\n\nMiddle\n\nLast\n").unwrap();
+        git(&["commit", "-am", "opening"]);
+        let before = sidebar_history(&context, 30, 0, true).unwrap();
+        assert_eq!(before.versions.len(), 3);
+        assert_eq!(sidebar_history(&context, 30, 0, false).unwrap().versions.len(), 2);
+        git(&["merge", "--no-ff", "-m", "combined", "review"]);
+        let first = sidebar_history(&context, 1, 0, true).unwrap();
+        assert_ne!(before.snapshot, first.snapshot);
+        let merge = &first.versions[0];
+        assert_eq!(merge.message, "combined");
+        assert_eq!(merge.parent_ids.len(), 2);
+        assert!(first.refs[&merge.id].contains(&"main".to_string()));
+        let rest = sidebar_history(&context, 30, 1, true).unwrap();
+        assert_eq!(rest.versions.len(), 3);
+        let base = &rest.versions[2];
+        assert_eq!(base.message, "base");
+        for child in &rest.versions[..2] {
+            assert!(merge.parent_ids.contains(&child.id));
+            assert_eq!(child.parent_ids, [base.id.clone()]);
+        }
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -3276,8 +3404,9 @@ mod tests {
         assert!(!restore_paths.contains("code/main.rs"));
         assert!(!restore_paths.contains("other-paper-x9y8z7"));
         assert!(restore_paths.contains("paper folder/paper.md"));
-        assert!(history_for_context(&context, 30)
+        assert!(sidebar_history(&context, 30, 0, false)
             .expect("history should read")
+            .versions
             .iter()
             .any(|version| version.id == second.id));
 
@@ -3306,8 +3435,9 @@ mod tests {
             "# Second\n"
         );
         assert!(current_assets.join("figure02.emf").exists());
-        let messages: Vec<_> = history_for_context(&context, 30)
+        let messages: Vec<_> = sidebar_history(&context, 30, 0, false)
             .expect("history should read")
+            .versions
             .into_iter()
             .map(|version| version.message)
             .collect();

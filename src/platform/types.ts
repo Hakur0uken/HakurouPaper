@@ -173,6 +173,13 @@ export type VersionRecord = {
   parentIds: string[];
 };
 
+export type VersionHistoryPage = {
+  versions: VersionRecord[];
+  hasMore: boolean;
+  snapshot: string;
+  refs: Record<string, string[]>;
+};
+
 export type CreateVersionInput = {
   documentPath: string;
   assetFolder: string | null;
@@ -382,7 +389,7 @@ export interface VersionControlService {
     assetPath: string;
   }): Promise<RevisionAssetSnapshot | null>;
   createVersion(input: CreateVersionInput): Promise<VersionRecord>;
-  getHistory(input: { documentPath: string; assetFolder: string | null; limit?: number }): Promise<VersionRecord[]>;
+  getHistory(input: { documentPath: string; assetFolder: string | null; limit?: number; skip?: number; graph?: boolean }): Promise<VersionHistoryPage>;
   inspectIdentity(input: { documentPath: string; assetFolder: string | null }): Promise<VersionAuthorIdentity>;
   configureIdentity(input: { documentPath: string; assetFolder: string | null; nickname: string }): Promise<VersionAuthorIdentity>;
   getRestorePreflight(input: { documentPath: string; assetFolder: string | null; targetCommitId: string }): Promise<RestoreVersionPreflight>;

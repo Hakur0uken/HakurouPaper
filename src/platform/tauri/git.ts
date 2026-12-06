@@ -30,8 +30,8 @@ export const tauriVersionControl: VersionControlService = {
   createVersion({ documentPath, assetFolder, message }: CreateVersionInput) {
     return invoke<VersionRecord>("create_version", { documentPath, assetFolder, message });
   },
-  getHistory({ documentPath, assetFolder, limit }) {
-    return invoke<VersionRecord[]>("get_version_history", { documentPath, assetFolder, limit });
+  getHistory(input) {
+    return invoke("get_version_history", { ...input });
   },
   inspectIdentity({ documentPath, assetFolder }) {
     return invoke<VersionAuthorIdentity>("inspect_version_identity", { documentPath, assetFolder });
