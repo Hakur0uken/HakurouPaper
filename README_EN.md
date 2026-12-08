@@ -8,13 +8,13 @@ Your files keep their original format. Local Git history lets you record a versi
 
 ## Download and install
 
-[0.10.1-beta.6](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.1-beta.6) is available through the regular update channel. In Paper’s **History** tab, both **List** and **Graph** start with 30 entries and load older versions as you scroll to the bottom. Choose **Graph** to see where the document’s local and fetched remote branches diverged and merged.
+[0.10.1-beta.7](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.1-beta.7) is available through the regular update channel. It fixes false external-change conflicts when saving Markdown documents that contain images inserted externally without entries in `hakurou.json`, while preserving existing asset IDs, EMF/PNG links, and genuine conflict protection.
 
 - **Updating Paper** — Choose **Help → Check for updates**, download the update, then install and restart.
-- **First installation** — [Download the Windows x64 installer](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.6/HakurouPaper_0.10.1-beta.6_x64-setup.exe). The Markdown editor works independently of WPS.
+- **First installation** — [Download the Windows x64 installer](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.7/HakurouPaper_0.10.1-beta.7_x64-setup.exe). The Markdown editor works independently of WPS.
 - **Existing add-ins and Skills** — The installed Windows app updates recognized, unmodified components on restart and preserves local customizations. Review any WPS prompts. Save your work and reopen WPS to check for `v0.2.15` at the top of the history panel.
 - **AI setup** — Choose your tools under **Help → AI Collaboration**. Paper now detects DeepSeek Harness and other tools. If a tool is missing, choose its skills folder manually. Requires Node.js 18 or later.
-- **First-time WPS setup** — [Download the Windows x64 ZIP](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.6/HakurouPaper-0.10.1-beta.6-Windows-x64.zip) and follow the [pairing guide in Chinese](tests/wps-panel/INSTALL.md).
+- **First-time WPS setup** — [Download the Windows x64 ZIP](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.7/HakurouPaper-0.10.1-beta.7-Windows-x64.zip) and follow the [pairing guide in Chinese](tests/wps-panel/INSTALL.md).
 - **Editing with AI** — In WPS add-in 0.2.15, click **Hakurou → 复制给 AI**, paste the line into your AI chat and describe the edit. The updated Skill checks for a matching local version and records changes after editing.
 
 If you use an AI that can run commands on your computer, you can give it this request.

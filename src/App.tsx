@@ -25,7 +25,7 @@ import { OutlineRailIcon } from "./ui/RailIcons";
 import { DocumentTabs, type TabAction } from "./ui/DocumentTabs";
 import { createImageAssetPlugins } from "./editor/image";
 import { formulaPlugins } from "./math";
-import { HAKUROU_SCHEMA_VERSION, collectDocumentImageAssets, createDocumentSchema, parseDocumentSidecar, serializeDocumentSidecar, type AssetV1, type DocumentV1 } from "./core/schema";
+import { HAKUROU_SCHEMA_VERSION, collectDocumentImageAssets, createDocumentSchema, parseDocumentSidecar, serializeDocumentSidecar, type AssetV1, type DocumentV1, type ParsedDocumentSidecar } from "./core/schema";
 import { markdownPastePlugin } from "./markdownPaste";
 import { handleDocumentLinkClick } from "./documentLinks";
 import { platform, type RestoreStrategy, type VersionChange, type VersionRecord } from "./platform";
@@ -148,6 +148,7 @@ type LoadedDocument = {
   assets: AssetV1[];
   formatSettings: DocumentFormatSettings;
   sidecarContent?: string;
+  sidecarSource?: ParsedDocumentSidecar["source"];
 };
 
 type ExternalDocumentChange = LoadedDocument & {
@@ -250,6 +251,7 @@ async function loadDocumentFromDisk(path: string, knownAssetFolder?: string | nu
     document: parsedSidecar.sidecar.document,
     assets: collectDocumentImageAssets(content, parsedSidecar.sidecar.assets),
     formatSettings: parseDocumentFormatSettings(parsedSidecar.sidecar.format),
+    sidecarSource: parsedSidecar.source,
     ...(storedFormat?.content ? { sidecarContent: storedFormat.content } : {}),
   };
 }
@@ -263,9 +265,9 @@ function diskSnapshot(document: LoadedDocument): MergeSnapshot {
 }
 
 function alignLoadedDocument(tab: DocumentTab, loaded: LoadedDocument): LoadedDocument {
-  if (loaded.sidecarContent || !tab.diskBase) return loaded;
+  if (loaded.sidecarSource === "v1" || !tab.diskBase) return loaded;
   const base = parseDocumentSidecar(tab.diskBase.metadata).sidecar;
-  return { ...loaded, document: base.document, assets: collectDocumentImageAssets(loaded.content, base.assets) };
+  return { ...loaded, document: base.document };
 }
 
 function unchangedOnDisk(tab: DocumentTab, loaded: LoadedDocument) {
@@ -989,6 +991,7 @@ function App() {
           return false;
         }
       }
+      const savingAssets = collectDocumentImageAssets(savingDocument.content, savingDocument.assets);
       const formatSettings = {
         ...savingDocument.formatSettings,
         documentFingerprint: documentContentFingerprint(savingDocument.content),
@@ -997,7 +1000,7 @@ function App() {
       const sidecarContent = serializeDocumentSidecar({
         schemaVersion: HAKUROU_SCHEMA_VERSION,
         document: savingDocument.document,
-        assets: savingDocument.assets,
+        assets: savingAssets,
         format: formatSettings,
       });
       ownMarkdownWritesRef.current.set(targetPath, { fingerprint: savingFingerprint, metadata: sidecarContent, expiresAt: Date.now() + 2_500 });
@@ -1019,6 +1022,7 @@ function App() {
           path: targetPath,
           title,
           assetFolder: storedFormat.assetFolder,
+          assets: savingAssets,
           formatSettings,
           isDirty: false,
           savedRevision: savingRevision,

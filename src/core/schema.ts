@@ -54,6 +54,28 @@ function createId() {
   return `hakurou-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
+function hashChunk(value: string, seed: number) {
+  let result = seed >>> 0;
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    result ^= code & 0xff;
+    result = Math.imul(result, 0x01000193);
+    if (code > 0xff) {
+      result ^= code >>> 8;
+      result = Math.imul(result, 0x01000193);
+    }
+  }
+  return (result >>> 0).toString(16).padStart(8, "0");
+}
+
+function stableAssetId(key: string, usedIds: Set<string>) {
+  const base = `asset-${hashChunk(`hakurou:asset:1:${key}`, 0x811c9dc5)}${hashChunk(`hakurou:asset:2:${key}`, 0x9e3779b1)}`;
+  if (!usedIds.has(base)) return base;
+  let suffix = 2;
+  while (usedIds.has(`${base}-${suffix}`)) suffix += 1;
+  return `${base}-${suffix}`;
+}
+
 function normalizeAssetPath(value: unknown) {
   if (typeof value !== "string") return null;
   const path = value.trim().replace(/\\/g, "/");
@@ -101,14 +123,17 @@ function parseDocument(value: unknown): DocumentV1 | null {
 
 function legacyAssetsFromFormat(value: unknown): AssetV1[] {
   if (!isRecord(value) || !Array.isArray(value.images)) return [];
+  const usedIds = new Set<string>();
   return value.images.flatMap((entry) => {
     if (!isRecord(entry) || entry.originalFormat !== "emf") return [];
     const sourcePath = normalizeAssetPath(entry.originalPath);
     const previewPath = normalizeAssetPath(entry.previewPath);
     if (!sourcePath || !previewPath) return [];
+    const assetId = stableAssetId(`legacy:emf:${sourcePath}|${previewPath}`, usedIds);
+    usedIds.add(assetId);
     return [{
       schemaVersion: HAKUROU_SCHEMA_VERSION,
-      assetId: createId(),
+      assetId,
       kind: "image" as const,
       source: { format: "emf", path: sourcePath },
       preview: { format: formatFromPath(previewPath), path: previewPath },
@@ -130,10 +155,10 @@ export function createProjectSchema(documentIds: string[] = []): ProjectV1 {
   return { schemaVersion: HAKUROU_SCHEMA_VERSION, projectId: createId(), documentIds: [...documentIds] };
 }
 
-export function createImageAsset(source: AssetResourceV1, preview?: AssetResourceV1): AssetV1 {
+export function createImageAsset(source: AssetResourceV1, preview?: AssetResourceV1, assetId = createId()): AssetV1 {
   return {
     schemaVersion: HAKUROU_SCHEMA_VERSION,
-    assetId: createId(),
+    assetId,
     kind: "image",
     source,
     ...(preview ? { preview } : {}),
@@ -142,6 +167,7 @@ export function createImageAsset(source: AssetResourceV1, preview?: AssetResourc
 
 export function collectDocumentImageAssets(markdown: string, assets: AssetV1[]) {
   const knownPaths = new Set(assets.flatMap((asset) => [asset.source.path, asset.preview?.path]));
+  const usedIds = new Set(assets.map((asset) => asset.assetId));
   const discovered = [...assets];
   const pattern = /!\[[^\]]*\]\((\.\/assets\/[^\s)]+)(?:\s+[^)]*)?\)/g;
   let match: RegExpExecArray | null;
@@ -149,7 +175,9 @@ export function collectDocumentImageAssets(markdown: string, assets: AssetV1[]) 
     const path = normalizeAssetPath(match[1]);
     if (!path || knownPaths.has(path)) continue;
     const resource = { format: formatFromPath(path), path };
-    discovered.push(createImageAsset(resource, resource));
+    const assetId = stableAssetId(`path:${path}`, usedIds);
+    discovered.push(createImageAsset(resource, resource, assetId));
+    usedIds.add(assetId);
     knownPaths.add(path);
   }
   return discovered;

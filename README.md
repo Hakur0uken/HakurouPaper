@@ -8,13 +8,13 @@ HakurouPaper 是一款本地优先的文档编辑和版本管理工具。你可�
 
 ## 下载与安装
 
-[0.10.1-beta.6](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.1-beta.6) 已通过常规更新渠道发布。在 Paper 的「版本管理 → 历史」里，列表和演化图先显示 30 条记录，滚动到底部会自动加载更早的版本。切到「演化图」可以查看当前文稿在本地分支和已获取的远程分支上的分叉与合并。
+[0.10.1-beta.7](https://github.com/Hakur0uken/HakurouPaper/releases/tag/v0.10.1-beta.7) 已通过常规更新渠道发布。修复在外部向 Markdown 正文插入尚未登记到 `hakurou.json` 的图片后，打开编辑并保存时反复误报「文稿已在外部修改」导致无法保存的问题，同时保留已有图片身份、EMF/PNG 关联与真实外部修改冲突保护。
 
 - **升级主程序**　打开「帮助 → 检查软件更新」，下载后按提示安装并重启。
-- **首次安装**　[下载 Windows x64 安装程序](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.6/HakurouPaper_0.10.1-beta.6_x64-setup.exe)。只编辑 Markdown 时，无需安装 WPS 插件。
+- **首次安装**　[下载 Windows x64 安装程序](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.7/HakurouPaper_0.10.1-beta.7_x64-setup.exe)。只编辑 Markdown 时，无需安装 WPS 插件。
 - **已安装插件或 Skill**　升级 Windows 安装版并重启后，Paper 会[同步更新已安装的原版组件](guides/software-updates.md#随主程序更新配套组件)，保留自定义版本。按 WPS 提示完成授权，保存并重开 WPS 后，在「Hakurou → 版本历史」顶部核对 `v0.2.15`。
 - **启用 AI 协作**　在「帮助 → AI 协作」勾选本机工具并应用。支持 DeepSeek Harness 等更多工具，未列出的工具可以[手动选择技能目录](guides/software-updates.md#其他-ai-工具)。需要 Node.js 18 或以上版本。
-- **首次使用 WPS 插件**　[下载 Windows x64 ZIP](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.6/HakurouPaper-0.10.1-beta.6-Windows-x64.zip)，按[安装指南](tests/wps-panel/INSTALL.md)配对。
+- **首次使用 WPS 插件**　[下载 Windows x64 ZIP](https://github.com/Hakur0uken/HakurouPaper/releases/download/v0.10.1-beta.7/HakurouPaper-0.10.1-beta.7-Windows-x64.zip)，按[安装指南](tests/wps-panel/INSTALL.md)配对。
 - **让 AI 修改当前文稿**　安装 0.2.15 插件后，点「Hakurou → 复制给 AI」，粘贴并补充修改要求。新版 `hakurou-skills` Skill 会检查改前版本，改后按需留版。未保存时先询问。
 
 如果你的 AI 能在本机运行命令，把下面这句话发给它即可。
